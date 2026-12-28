@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import * as XLSX from 'xlsx';
 import {
   ShoppingCart,
   Search,
@@ -95,7 +96,26 @@ function normalizeProducts(rows) {
   }));
 }
 
-function parseCsvRows(text) {
+async function parseImportRows(file) {
+  const lowerName = file.name.toLowerCase();
+  if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const targetSheet = workbook.SheetNames.includes('Urunler')
+      ? 'Urunler'
+      : workbook.SheetNames[0];
+    const sheet = workbook.Sheets[targetSheet];
+    const rawObjects = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+    return rawObjects.map((obj) => {
+      const normalized = {};
+      Object.entries(obj).forEach(([k, v]) => {
+        normalized[String(k).trim().toLowerCase()] = v;
+      });
+      return normalized;
+    });
+  }
+
+  const text = await file.text();
   const cleanText = text.replace(/^\uFEFF/, '').trim();
   if (!cleanText) return [];
   const lines = cleanText.split(/\r?\n/).filter((l) => l.trim());
@@ -173,7 +193,7 @@ export default function App() {
   const [imagePreview, setImagePreview] = useState('');
 
   // Excel / CSV Toplu Yükleme state'leri
-  const [importingCsv, setImportingCsv] = useState(false);
+  const [importingFile, setImportingFile] = useState(false);
   const [importReport, setImportReport] = useState('');
 
   // Arşivlenen Ürünler state'leri
@@ -434,7 +454,7 @@ export default function App() {
     if (isArchiveOpen) await fetchArchivedProducts();
   };
 
-  const handleBulkCsvImport = async (e) => {
+  const handleBulkImport = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -445,24 +465,23 @@ export default function App() {
       return;
     }
 
-    setImportingCsv(true);
+    setImportingFile(true);
     try {
-      const rawText = await file.text();
-      const rows = parseCsvRows(rawText);
+      const rows = await parseImportRows(file);
       if (rows.length === 0) throw new Error('Dosyada işlenecek satır bulunamadı.');
 
       const grouped = new Map();
       for (const r of rows) {
-        const name = (r.name || '').trim();
-        const brand = (r.brand || 'Diğer').trim();
-        const category = (r.category || 'Aksesuar').trim();
-        const price = Number(String(r.price || '').replace(',', '.'));
-        const color = (r.color || 'Standart').trim();
-        const size = (r.size || 'Standart').trim();
+        const name = String(r.name || '').trim();
+        const brand = String(r.brand || 'Diğer').trim();
+        const category = String(r.category || 'Aksesuar').trim();
+        const price = Number(String(r.price ?? '').replace(',', '.'));
+        const color = String(r.color || 'Standart').trim();
+        const size = String(r.size || 'Standart').trim();
         const stock = Math.max(0, Number(r.stock) || 0);
-        const sku = (r.sku || '').trim() || null;
-        const description = (r.description || '').trim();
-        const imageUrl = (r.image_url || '').trim() || null;
+        const sku = String(r.sku || '').trim() || null;
+        const description = String(r.description || '').trim();
+        const imageUrl = String(r.image_url || '').trim() || null;
 
         if (!name || !Number.isFinite(price) || price <= 0) continue;
 
@@ -525,7 +544,7 @@ export default function App() {
     } catch (err) {
       setImportReport(`Aktarım hatası: ${err.message}`);
     } finally {
-      setImportingCsv(false);
+      setImportingFile(false);
     }
   };
 
@@ -1738,12 +1757,12 @@ export default function App() {
                 </div>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
-                  {importingCsv ? 'Aktarılıyor...' : 'CSV Seç'}
+                  {importingFile ? 'Aktarılıyor...' : 'Excel / CSV Seç'}
                   <input
                     type="file"
-                    accept=".csv,text/csv"
-                    disabled={importingCsv}
-                    onChange={handleBulkCsvImport}
+                    accept=".xlsx,.xls,.csv,text/csv"
+                    disabled={importingFile}
+                    onChange={handleBulkImport}
                     className="hidden"
                   />
                 </label>
