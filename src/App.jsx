@@ -21,6 +21,7 @@ import {
   ClipboardList,
   RefreshCw,
   ArchiveRestore,
+  Upload,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { uploadProductImage } from './uploadProductImage';
@@ -70,6 +71,9 @@ const ACCESSORY_SUBCATEGORIES = ['Tümü', 'Telefon Tutucu', 'İnterkom'];
 const BRANDS = ['Tümü', 'LS2', 'Shoei', 'Revit', 'Motul', 'CFMOTO', 'Mondial', 'TVS', 'Knmaster'];
 const ORDER_STATUSES = ['Yeni', 'Hazırlanıyor', 'Kargolandı', 'İptal'];
 
+const STORE_PHONE_DISPLAY = '0 (5XX) XXX XX XX';
+const STORE_PHONE_WA = '905XXXXXXXXX';
+
 const EMPTY_VARIANT = { color: 'Siyah', size: 'L', stock: '5', sku: '' };
 
 function normalizeProducts(rows) {
@@ -89,6 +93,42 @@ function normalizeProducts(rows) {
       sku: v.sku || '',
     })),
   }));
+}
+
+function parseCsvRows(text) {
+  const cleanText = text.replace(/^\uFEFF/, '').trim();
+  if (!cleanText) return [];
+  const lines = cleanText.split(/\r?\n/).filter((l) => l.trim());
+  const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+
+  const splitLine = (line) => {
+    const out = [];
+    let cur = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (ch === '"') {
+        inQuotes = !inQuotes;
+      } else if (ch === delimiter && !inQuotes) {
+        out.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  };
+
+  const headers = splitLine(lines[0]).map((h) => h.toLowerCase());
+  return lines.slice(1).map((line) => {
+    const cols = splitLine(line);
+    const row = {};
+    headers.forEach((h, idx) => {
+      row[h] = cols[idx] ?? '';
+    });
+    return row;
+  });
 }
 
 export default function App() {
@@ -131,6 +171,10 @@ export default function App() {
   const [savingProduct, setSavingProduct] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
+
+  // Excel / CSV Toplu Yükleme state'leri
+  const [importingCsv, setImportingCsv] = useState(false);
+  const [importReport, setImportReport] = useState('');
 
   // Arşivlenen Ürünler state'leri
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
@@ -338,6 +382,7 @@ export default function App() {
   const openAddProductModal = () => {
     setEditingProductId(null);
     setAdminMessage('');
+    setImportReport('');
     setNewProduct({ name: '', brand: 'LS2', category: 'Kask', price: '', description: '' });
     setVariantRows([{ ...EMPTY_VARIANT }]);
     setRemovedVariantIds([]);
@@ -349,6 +394,7 @@ export default function App() {
   const openEditProductModal = (product) => {
     setEditingProductId(product.id);
     setAdminMessage('');
+    setImportReport('');
     setNewProduct({
       name: product.name,
       brand: product.brand,
@@ -386,6 +432,101 @@ export default function App() {
     if (activeProduct?.id === productId) setActiveProduct(null);
     await fetchProducts();
     if (isArchiveOpen) await fetchArchivedProducts();
+  };
+
+  const handleBulkCsvImport = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setImportReport('');
+    if (!session || !isSupabaseConfigured || !supabase) {
+      setImportReport('Toplu yükleme için önce Admin girişi yap ve Supabase bağlantısını doğrula.');
+      return;
+    }
+
+    setImportingCsv(true);
+    try {
+      const rawText = await file.text();
+      const rows = parseCsvRows(rawText);
+      if (rows.length === 0) throw new Error('Dosyada işlenecek satır bulunamadı.');
+
+      const grouped = new Map();
+      for (const r of rows) {
+        const name = (r.name || '').trim();
+        const brand = (r.brand || 'Diğer').trim();
+        const category = (r.category || 'Aksesuar').trim();
+        const price = Number(String(r.price || '').replace(',', '.'));
+        const color = (r.color || 'Standart').trim();
+        const size = (r.size || 'Standart').trim();
+        const stock = Math.max(0, Number(r.stock) || 0);
+        const sku = (r.sku || '').trim() || null;
+        const description = (r.description || '').trim();
+        const imageUrl = (r.image_url || '').trim() || null;
+
+        if (!name || !Number.isFinite(price) || price <= 0) continue;
+
+        const key = `${name.toLowerCase()}__${brand.toLowerCase()}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            name,
+            brand,
+            category,
+            price,
+            description,
+            image_url: imageUrl,
+            variants: [],
+          });
+        }
+        grouped.get(key).variants.push({ color, size, stock, sku });
+      }
+
+      let createdCount = 0;
+      let variantCount = 0;
+
+      for (const prod of grouped.values()) {
+        if (prod.variants.length === 0) continue;
+
+        const { data: created, error: prodErr } = await supabase
+          .from('products')
+          .insert({
+            name: prod.name,
+            brand: prod.brand,
+            category: prod.category,
+            price: prod.price,
+            description: prod.description,
+            image_url: prod.image_url,
+            is_active: true,
+          })
+          .select('id')
+          .single();
+        if (prodErr) throw prodErr;
+
+        const payload = prod.variants.map((v, i) => ({
+          product_id: created.id,
+          color: v.color,
+          size: v.size,
+          stock: v.stock,
+          sku: v.sku || `${created.id.slice(0, 6).toUpperCase()}-${i + 1}`,
+        }));
+
+        const { error: varErr } = await supabase.from('product_variants').insert(payload);
+        if (varErr) {
+          await supabase.from('products').delete().eq('id', created.id);
+          throw varErr;
+        }
+
+        createdCount += 1;
+        variantCount += payload.length;
+      }
+
+      await fetchProducts();
+      setImportReport(`${createdCount} ürün ve ${variantCount} varyant Supabase'e aktarıldı.`);
+    } catch (err) {
+      setImportReport(`Aktarım hatası: ${err.message}`);
+    } finally {
+      setImportingCsv(false);
+    }
   };
 
   const brandOptions = useMemo(() => {
@@ -1588,6 +1729,31 @@ export default function App() {
             <h3 className="text-lg font-bold text-slate-900 mb-4">
               {editingProductId ? 'Ürünü Düzenle' : 'Yeni Ürün Ekle'}
             </h3>
+
+            {!editingProductId && (
+              <div className="mb-4 p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-slate-700">
+                  <p className="font-semibold text-blue-900">Excel / CSV Toplu Yükleme</p>
+                  <p className="text-slate-600">Kolonlar: name, brand, category, price, color, size, stock</p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  {importingCsv ? 'Aktarılıyor...' : 'CSV Seç'}
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    disabled={importingCsv}
+                    onChange={handleBulkCsvImport}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            )}
+
+            {importReport && (
+              <p className="mb-3 text-xs font-semibold text-blue-800">{importReport}</p>
+            )}
+
             <form onSubmit={handleSaveProduct} className="space-y-3">
               <input
                 type="text"
@@ -1713,15 +1879,26 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-slate-50 mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-600">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-blue-700" />
-            <span>Şeyhadil Mezarlığı Karşısı, Kahramanmaraş</span>
+          <div className="flex items-center gap-2 text-center sm:text-left">
+            <MapPin className="w-4 h-4 text-blue-700 shrink-0" />
+            <span>Şeyhadil Mezarlığı Karşısı, Kahramanmaraş • 09:00–19:00</span>
           </div>
-          <div className="flex items-center gap-6">
-            <span className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <a
+              href={`tel:+${STORE_PHONE_WA}`}
+              className="flex items-center gap-1.5 hover:text-blue-700 transition"
+            >
               <Phone className="w-4 h-4 text-blue-700" />
-              Zafer Motor
-            </span>
+              {STORE_PHONE_DISPLAY}
+            </a>
+            <a
+              href={`https://wa.me/${STORE_PHONE_WA}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-emerald-700 hover:text-emerald-800 transition"
+            >
+              WhatsApp Hat
+            </a>
             <a
               href="https://instagram.com/zafermotor46"
               target="_blank"
