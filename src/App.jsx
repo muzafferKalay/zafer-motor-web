@@ -23,6 +23,7 @@ import {
   RefreshCw,
   ArchiveRestore,
   Upload,
+  MessageCircle,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { uploadProductImage } from './uploadProductImage';
@@ -69,12 +70,44 @@ const INITIAL_PRODUCTS = [
 
 const CATEGORIES = ['Tümü', 'Kask', 'Mont', 'Eldiven', 'Yağ & Bakım', 'Yedek Parça', 'Aksesuar'];
 const ACCESSORY_SUBCATEGORIES = ['Tümü', 'Telefon Tutucu', 'İnterkom'];
+const STOCK_FILTERS = [
+  { id: 'all', label: 'Tüm Stok' },
+  { id: 'in_stock', label: 'Stokta Var' },
+  { id: 'critical', label: 'Kritik Stok (Son 3)' },
+];
+const SORT_OPTIONS = [
+  { id: 'default', label: 'Sıralama: Varsayılan' },
+  { id: 'stock_first', label: 'Stokta Olanlar Önde' },
+  { id: 'price_asc', label: 'Fiyat: Düşükten Yükseğe' },
+  { id: 'price_desc', label: 'Fiyat: Yüksekten Düşüğe' },
+];
 const ORDER_STATUSES = ['Yeni', 'Hazırlanıyor', 'Kargolandı', 'İptal'];
 
 const STORE_PHONE_DISPLAY = '0 (5XX) XXX XX XX';
 const STORE_PHONE_WA = '905XXXXXXXXX';
 
 const EMPTY_VARIANT = { color: 'Siyah', size: 'L', stock: '5', sku: '' };
+
+const COLOR_SWATCH_MAP = {
+  siyah: '#0f172a',
+  'mat siyah': '#1e293b',
+  beyaz: '#f8fafc',
+  'parlak beyaz': '#ffffff',
+  gri: '#64748b',
+  'gri-siyah': '#475569',
+  kırmızı: '#dc2626',
+  'kırmızı-siyah': '#991b1b',
+  mavi: '#1d4ed8',
+  lacivert: '#1e3a8a',
+  yeşil: '#15803d',
+  sarı: '#eab308',
+  turuncu: '#ea580c',
+};
+
+function getColorSwatch(colorName) {
+  const key = String(colorName || '').trim().toLowerCase();
+  return COLOR_SWATCH_MAP[key] || '#334155';
+}
 
 function normalizeProducts(rows) {
   return rows.map((p) => ({
@@ -158,6 +191,8 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('Tümü');
   const [selectedSubCategory, setSelectedSubCategory] = useState('Tümü');
   const [selectedBrand, setSelectedBrand] = useState('Tümü');
+  const [stockFilter, setStockFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('default');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [cart, setCart] = useState([]);
@@ -582,7 +617,7 @@ export default function App() {
   };
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
+    const list = products.filter((product) => {
       const matchesCategory = selectedCategory === 'Tümü' || product.category === selectedCategory;
       const text = `${product.name} ${product.description || ''} ${product.category}`.toLowerCase();
       const matchesSubCategory =
@@ -601,20 +636,52 @@ export default function App() {
         product.name.toLowerCase().includes(q) ||
         product.brand.toLowerCase().includes(q) ||
         product.category.toLowerCase().includes(q);
-      return matchesCategory && matchesSubCategory && matchesBrand && matchesSearch;
+
+      const totalStock = product.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+      const matchesStock =
+        stockFilter === 'all' ||
+        (stockFilter === 'in_stock' && totalStock > 0) ||
+        (stockFilter === 'critical' && totalStock > 0 && totalStock <= 3);
+
+      return (
+        matchesCategory &&
+        matchesSubCategory &&
+        matchesBrand &&
+        matchesSearch &&
+        matchesStock
+      );
     });
-  }, [products, selectedCategory, selectedSubCategory, selectedBrand, searchQuery]);
+
+    if (sortBy === 'price_asc') {
+      return [...list].sort((a, b) => a.price - b.price);
+    }
+    if (sortBy === 'price_desc') {
+      return [...list].sort((a, b) => b.price - a.price);
+    }
+    if (sortBy === 'stock_first') {
+      return [...list].sort((a, b) => {
+        const stockA = a.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+        const stockB = b.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+        return (stockB > 0 ? 1 : 0) - (stockA > 0 ? 1 : 0);
+      });
+    }
+    return list;
+  }, [products, selectedCategory, selectedSubCategory, selectedBrand, searchQuery, stockFilter, sortBy]);
 
   const hasActiveFilters =
     selectedCategory !== 'Tümü' ||
     selectedSubCategory !== 'Tümü' ||
     selectedBrand !== 'Tümü' ||
+    stockFilter !== 'all' ||
+    sortBy !== 'default' ||
     searchQuery.trim() !== '';
 
   const resetFilters = () => {
     setSelectedCategory('Tümü');
     setSelectedSubCategory('Tümü');
     setSelectedBrand('Tümü');
+    setStockFilter('all');
+    setSortBy('default');
     setSearchQuery('');
   };
 
@@ -652,6 +719,12 @@ export default function App() {
     if (inStockVariant) {
       setSelectedSize(inStockVariant.size);
     }
+  };
+
+  const buildProductQuestionUrl = (product) => {
+    const variantInfo = selectedColor || selectedSize ? ` [${selectedColor} / ${selectedSize}]` : '';
+    const text = `Merhaba Zafer Motor, "${product.brand} ${product.name}"${variantInfo} ürünü hakkında beden/stok bilgisi alabilir miyim?`;
+    return `https://wa.me/${STORE_PHONE_WA}?text=${encodeURIComponent(text)}`;
   };
 
   const addToCart = (product, variant) => {
@@ -1088,17 +1161,32 @@ export default function App() {
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <SlidersHorizontal className="w-4 h-4 text-blue-700" />
               <span className="font-semibold text-slate-900">Kategoriler</span>
-              {loadingProducts && <span className="text-xs text-slate-400 ml-2">Yükleniyor...</span>}
+              <span className="text-xs text-slate-400">({filteredProducts.length} ürün)</span>
+              {loadingProducts && <span className="text-xs text-slate-400 ml-1">Yükleniyor...</span>}
             </div>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+            <div className="flex items-center gap-3">
+              <select
+                aria-label="Ürün sıralama"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-700 cursor-pointer"
               >
-                Filtreleri Temizle
-              </button>
-            )}
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                >
+                  Filtreleri Temizle
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -1138,22 +1226,41 @@ export default function App() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <span className="text-xs text-slate-500 font-medium mr-2">Marka:</span>
-            {brandOptions.map((brand) => (
-              <button
-                key={brand}
-                type="button"
-                onClick={() => setSelectedBrand(brand)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
-                  selectedBrand === brand
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-400 hover:text-slate-900'
-                }`}
-              >
-                {brand}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-500 font-medium mr-1">Marka:</span>
+              {brandOptions.map((brand) => (
+                <button
+                  key={brand}
+                  type="button"
+                  onClick={() => setSelectedBrand(brand)}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                    selectedBrand === brand
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  {brand}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {STOCK_FILTERS.map((sf) => (
+                <button
+                  key={sf.id}
+                  type="button"
+                  onClick={() => setStockFilter(sf.id)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
+                    stockFilter === sf.id
+                      ? 'bg-blue-50 text-blue-800 border border-blue-300 font-semibold'
+                      : 'bg-white text-slate-500 border border-slate-200 hover:text-slate-800'
+                  }`}
+                >
+                  {sf.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -1177,14 +1284,14 @@ export default function App() {
                   key={product.id}
                   className="group bg-white border border-slate-200 hover:border-blue-300 hover:shadow-md rounded-2xl overflow-hidden flex flex-col justify-between transition"
                 >
-                  <div className="h-52 bg-slate-50 flex items-center justify-center relative overflow-hidden border-b border-slate-100">
+                  <div className="h-52 bg-slate-50 flex items-center justify-center relative overflow-hidden border-b border-slate-100 p-3">
                     {product.image_url ? (
                       <img
                         src={product.image_url}
                         alt={product.name}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-105 transition"
+                        className="w-full h-full object-contain group-hover:scale-105 transition"
                       />
                     ) : (
                       <div className="text-center p-6">
@@ -1317,7 +1424,7 @@ export default function App() {
               <img
                 src={activeProduct.image_url}
                 alt={activeProduct.name}
-                className="w-full h-48 object-cover rounded-xl mb-4 border border-slate-100"
+                className="w-full h-48 object-contain bg-slate-50 rounded-xl mb-4 border border-slate-100 p-2"
               />
             )}
 
@@ -1338,12 +1445,16 @@ export default function App() {
                     key={color}
                     type="button"
                     onClick={() => handleSelectColor(color)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
                       selectedColor === color
                         ? 'bg-blue-700 text-white border-blue-700'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'
                     }`}
                   >
+                    <span
+                      className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+                      style={{ backgroundColor: getColorSwatch(color) }}
+                    />
                     {color}
                   </button>
                 ))}
@@ -1387,6 +1498,16 @@ export default function App() {
                 Sepete Ekle
               </button>
             </div>
+
+            <a
+              href={buildProductQuestionUrl(activeProduct)}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-xl transition"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Bu Ürün Hakkında WhatsApp&apos;tan Sor
+            </a>
           </div>
         </div>
       )}
@@ -1437,7 +1558,7 @@ export default function App() {
                           {copiedSummary ? 'Özet Kopyalandı' : 'Sipariş Özetini Kopyala'}
                         </button>
                         <a
-                          href={`https://wa.me/?text=${encodeURIComponent(lastOrderSummary)}`}
+                          href={`https://wa.me/${STORE_PHONE_WA}?text=${encodeURIComponent(lastOrderSummary)}`}
                           target="_blank"
                           rel="noreferrer"
                           className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition"
