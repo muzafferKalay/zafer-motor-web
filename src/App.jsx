@@ -588,30 +588,31 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans">
-      <header className="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-md">
+    <div className="min-h-screen bg-white text-slate-900 font-sans">
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center font-black text-white text-lg tracking-tighter shadow-lg shadow-red-600/20">
+            <div className="w-10 h-10 rounded-lg bg-blue-700 flex items-center justify-center font-black text-white text-lg tracking-tighter shadow-sm">
               ZM
             </div>
             <div>
-              <h1 className="font-bold text-lg leading-none tracking-tight text-white">ZAFER MOTOR</h1>
-              <p className="text-[11px] text-zinc-400 tracking-wider mt-0.5 flex items-center gap-1.5">
-                <Database className="w-3 h-3 text-red-500" />
+              <h1 className="font-bold text-lg leading-none tracking-tight text-slate-900">ZAFER MOTOR</h1>
+              <p className="text-[11px] text-slate-500 tracking-wider mt-0.5 flex items-center gap-1.5">
+                <Database className="w-3 h-3 text-blue-700" />
                 {dataSource === 'supabase' ? 'Supabase Bağlı' : 'Yerel Liste'}
               </p>
             </div>
           </div>
 
           <div className="hidden md:flex flex-1 max-w-md relative">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Kask, eldiven, Motul yağ, parça ara..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-full pl-10 pr-4 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-600 transition"
+              className="w-full bg-slate-50 border border-slate-200 rounded-full pl-10 pr-4 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700 focus:bg-white transition"
             />
           </div>
 
@@ -620,17 +621,17 @@ export default function App() {
               <>
                 <button
                   onClick={openAddProductModal}
-                  className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-full text-sm transition cursor-pointer"
+                  className="flex items-center gap-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-800 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
                 >
-                  <PackagePlus className="w-4 h-4 text-red-500" />
+                  <PackagePlus className="w-4 h-4 text-blue-700" />
                   <span className="hidden sm:inline">Ürün Ekle</span>
                 </button>
                 <button
                   onClick={handleAdminLogout}
                   title="Çıkış Yap"
-                  className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-full text-sm transition cursor-pointer"
+                  className="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 px-3 py-2 rounded-full text-sm transition cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4 text-zinc-400" />
+                  <LogOut className="w-4 h-4" />
                 </button>
               </>
             ) : (
@@ -639,21 +640,21 @@ export default function App() {
                   setLoginError('');
                   setIsLoginOpen(true);
                 }}
-                className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-3 py-2 rounded-full text-sm transition cursor-pointer"
+                className="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
               >
-                <LogIn className="w-4 h-4 text-zinc-400" />
+                <LogIn className="w-4 h-4 text-slate-500" />
                 <span className="hidden sm:inline">Admin</span>
               </button>
             )}
 
             <button
               onClick={() => setIsCartOpen(true)}
-              className="relative flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 px-4 py-2 rounded-full transition cursor-pointer"
+              className="relative flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-full transition cursor-pointer shadow-sm"
             >
-              <ShoppingCart className="w-5 h-5 text-red-500" />
-              <span className="text-sm font-medium hidden sm:inline">Sepet</span>
+              <ShoppingCart className="w-5 h-5" />
+              <span className="text-sm font-semibold hidden sm:inline">Sepet</span>
               {totalItems > 0 && (
-                <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-1.5 bg-slate-900 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white">
                   {totalItems}
                 </span>
               )}
@@ -662,26 +663,27 @@ export default function App() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden border-b border-zinc-800 bg-gradient-to-br from-zinc-900 via-zinc-950 to-red-950/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      {/* Hero */}
+      <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-slate-50 via-white to-blue-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="max-w-2xl">
-            <span className="inline-block px-3 py-1 rounded-full bg-red-600/10 border border-red-600/30 text-red-500 text-xs font-semibold tracking-wider mb-4">
+            <span className="inline-block px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold tracking-wider mb-4">
               CFMOTO • MONDIAL • TVS • LS2 • SHOEI • REV&apos;IT
             </span>
-            <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
               Sürüşe Hazır Mısın?
             </h2>
-            <p className="mt-4 text-zinc-400 text-base sm:text-lg">
+            <p className="mt-4 text-slate-600 text-base sm:text-lg">
               Kahramanmaraş&apos;ın güvenilir motosiklet ekipman ve yedek parça mağazası. Varyant bazlı
               stok takibi, orijinal ürünler ve hızlı kargo.
             </p>
-            <div className="mt-8 flex flex-wrap gap-6 text-sm text-zinc-300">
+            <div className="mt-7 flex flex-wrap gap-6 text-sm text-slate-700 font-medium">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-red-500" />
+                <ShieldCheck className="w-5 h-5 text-blue-700" />
                 <span>%100 Orijinal Ürün</span>
               </div>
               <div className="flex items-center gap-2">
-                <Truck className="w-5 h-5 text-red-500" />
+                <Truck className="w-5 h-5 text-blue-700" />
                 <span>Aynı Gün Kargo</span>
               </div>
             </div>
@@ -689,23 +691,24 @@ export default function App() {
         </div>
       </section>
 
+      {/* Main Catalog */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="md:hidden relative mb-6">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Ürün veya marka ara..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-600"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700 focus:bg-white"
           />
         </div>
 
         <div className="flex flex-col gap-4 mb-8">
-          <div className="flex items-center gap-2 text-sm text-zinc-400">
-            <SlidersHorizontal className="w-4 h-4 text-red-500" />
-            <span className="font-medium text-zinc-200">Kategoriler</span>
-            {loadingProducts && <span className="text-xs text-zinc-500 ml-2">Yükleniyor...</span>}
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            <SlidersHorizontal className="w-4 h-4 text-blue-700" />
+            <span className="font-semibold text-slate-900">Kategoriler</span>
+            {loadingProducts && <span className="text-xs text-slate-400 ml-2">Yükleniyor...</span>}
           </div>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((category) => (
@@ -714,8 +717,8 @@ export default function App() {
                 onClick={() => setSelectedCategory(category)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${
                   selectedCategory === category
-                    ? 'bg-red-600 text-white shadow-lg shadow-red-600/20'
-                    : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-zinc-600'
+                    ? 'bg-blue-700 text-white shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border border-slate-200 hover:border-blue-300 hover:text-blue-700'
                 }`}
               >
                 {category}
@@ -724,15 +727,15 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-1">
-            <span className="text-xs text-zinc-500 mr-2">Marka:</span>
+            <span className="text-xs text-slate-500 font-medium mr-2">Marka:</span>
             {brandOptions.map((brand) => (
               <button
                 key={brand}
                 onClick={() => setSelectedBrand(brand)}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
                   selectedBrand === brand
-                    ? 'bg-zinc-100 text-zinc-950'
-                    : 'bg-zinc-900/60 text-zinc-400 border border-zinc-800 hover:text-white'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-400 hover:text-slate-900'
                 }`}
               >
                 {brand}
@@ -742,15 +745,15 @@ export default function App() {
         </div>
 
         {filteredProducts.length === 0 ? (
-          <div className="text-center py-20 border border-dashed border-zinc-800 rounded-2xl">
-            <p className="text-zinc-400 text-lg">Aradığınız kriterlere uygun ürün bulunamadı.</p>
+          <div className="text-center py-20 border border-dashed border-slate-300 bg-slate-50 rounded-2xl">
+            <p className="text-slate-600 text-lg">Aradığınız kriterlere uygun ürün bulunamadı.</p>
             <button
               onClick={() => {
                 setSelectedCategory('Tümü');
                 setSelectedBrand('Tümü');
                 setSearchQuery('');
               }}
-              className="mt-4 px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition cursor-pointer"
+              className="mt-4 px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-medium transition cursor-pointer"
             >
               Filtreleri Temizle
             </button>
@@ -762,9 +765,9 @@ export default function App() {
               return (
                 <div
                   key={product.id}
-                  className="group bg-zinc-900/70 border border-zinc-800 hover:border-red-600/50 rounded-2xl overflow-hidden flex flex-col justify-between transition"
+                  className="group bg-white border border-slate-200 hover:border-blue-300 hover:shadow-md rounded-2xl overflow-hidden flex flex-col justify-between transition"
                 >
-                  <div className="h-48 bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center relative overflow-hidden">
+                  <div className="h-52 bg-slate-50 flex items-center justify-center relative overflow-hidden border-b border-slate-100">
                     {product.image_url ? (
                       <img
                         src={product.image_url}
@@ -773,32 +776,32 @@ export default function App() {
                       />
                     ) : (
                       <div className="text-center p-6">
-                        <div className="w-16 h-16 mx-auto rounded-2xl bg-zinc-950/60 border border-zinc-700/60 flex items-center justify-center text-red-500 font-black text-xl group-hover:scale-105 transition">
+                        <div className="w-16 h-16 mx-auto rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-blue-700 font-black text-xl group-hover:scale-105 transition">
                           {product.brand.slice(0, 2).toUpperCase()}
                         </div>
-                        <span className="mt-2 inline-block text-[11px] text-zinc-400">
+                        <span className="mt-2.5 inline-block text-[11px] font-medium text-slate-500">
                           {product.variants.length} varyant • Toplam stok: {totalStock}
                         </span>
                       </div>
                     )}
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-zinc-950/80 text-xs font-semibold text-zinc-300 border border-zinc-700">
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/95 text-xs font-semibold text-slate-700 border border-slate-200 shadow-xs">
                       {product.brand}
                     </span>
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-red-600/15 text-xs font-medium text-red-400">
+                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-blue-50 text-xs font-semibold text-blue-700 border border-blue-100">
                       {product.category}
                     </span>
                   </div>
 
                   <div className="p-5 flex-1 flex flex-col">
-                    <h3 className="text-lg font-bold text-white leading-snug">{product.name}</h3>
-                    <p className="mt-2 text-sm text-zinc-400 line-clamp-2 flex-1">
+                    <h3 className="text-lg font-bold text-slate-900 leading-snug">{product.name}</h3>
+                    <p className="mt-2 text-sm text-slate-600 line-clamp-2 flex-1">
                       {product.description}
                     </p>
 
-                    <div className="mt-5 flex items-center justify-between pt-4 border-t border-zinc-800">
+                    <div className="mt-5 flex items-center justify-between pt-4 border-t border-slate-100">
                       <div>
-                        <span className="text-xs text-zinc-500 block">Fiyat</span>
-                        <span className="text-xl font-extrabold text-white">
+                        <span className="text-xs text-slate-500 block">Fiyat</span>
+                        <span className="text-xl font-extrabold text-slate-900">
                           {product.price.toLocaleString('tr-TR')} ₺
                         </span>
                       </div>
@@ -809,7 +812,7 @@ export default function App() {
                               type="button"
                               onClick={() => openEditProductModal(product)}
                               title="Ürünü ve Stokları Düzenle"
-                              className="p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-600 text-zinc-300 hover:text-white rounded-xl transition cursor-pointer"
+                              className="p-2.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-600 hover:text-blue-700 rounded-xl transition cursor-pointer"
                             >
                               <Pencil className="w-4 h-4" />
                             </button>
@@ -817,7 +820,7 @@ export default function App() {
                               type="button"
                               onClick={() => handleArchiveProduct(product.id)}
                               title="Ürünü Gizle / Sil"
-                              className="p-2.5 bg-zinc-950 hover:bg-red-950/60 border border-zinc-800 hover:border-red-600/50 text-zinc-400 hover:text-red-400 rounded-xl transition cursor-pointer"
+                              className="p-2.5 bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-300 text-slate-500 hover:text-red-600 rounded-xl transition cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -826,7 +829,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => openProductModal(product)}
-                          className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl transition cursor-pointer"
+                          className="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl transition cursor-pointer shadow-xs"
                         >
                           Varyant Seç
                         </button>
@@ -840,12 +843,13 @@ export default function App() {
         )}
       </main>
 
+      {/* Varyant Seçim Modalı */}
       {activeProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 relative shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 relative shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setActiveProduct(null)}
-              className="absolute top-4 right-4 z-10 bg-zinc-950/80 text-zinc-300 hover:text-white p-1.5 rounded-full cursor-pointer"
+              className="absolute top-4 right-4 z-10 bg-slate-100 hover:bg-slate-200 text-slate-600 p-1.5 rounded-full cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -854,18 +858,21 @@ export default function App() {
               <img
                 src={activeProduct.image_url}
                 alt={activeProduct.name}
-                className="w-full h-48 object-cover rounded-xl mb-4 border border-zinc-800"
+                className="w-full h-48 object-cover rounded-xl mb-4 border border-slate-100"
               />
             )}
 
-            <span className="text-xs font-bold text-red-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
               {activeProduct.brand} • {activeProduct.category}
             </span>
-            <h3 className="text-2xl font-bold text-white mt-1">{activeProduct.name}</h3>
-            <p className="text-zinc-400 text-sm mt-2">{activeProduct.description}</p>
+            <h3 className="text-xl font-bold text-slate-900 mt-1">{activeProduct.name}</h3>
+            <p className="text-2xl font-extrabold text-slate-900 mt-2">
+              {activeProduct.price.toLocaleString('tr-TR')} ₺
+            </p>
+            <p className="text-sm text-slate-600 mt-2">{activeProduct.description}</p>
 
             <div className="mt-5">
-              <label className="text-xs font-medium text-zinc-300 block mb-2">Renk</label>
+              <label className="text-xs font-semibold text-slate-700 block mb-2">Renk</label>
               <div className="flex flex-wrap gap-2">
                 {modalColors.map((color) => (
                   <button
@@ -873,8 +880,8 @@ export default function App() {
                     onClick={() => handleSelectColor(color)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
                       selectedColor === color
-                        ? 'bg-red-600/20 border-red-500 text-white'
-                        : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-600'
+                        ? 'bg-blue-700 text-white border-blue-700'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'
                     }`}
                   >
                     {color}
@@ -884,48 +891,33 @@ export default function App() {
             </div>
 
             <div className="mt-4">
-              <label className="text-xs font-medium text-zinc-300 block mb-2">Beden / Seçenek</label>
+              <label className="text-xs font-semibold text-slate-700 block mb-2">Beden</label>
               <div className="flex flex-wrap gap-2">
-                {modalSizesForColor.map((variant) => {
-                  const isSelected = selectedSize === variant.size;
-                  const outOfStock = variant.stock <= 0;
-                  return (
-                    <button
-                      key={`${variant.color}-${variant.size}`}
-                      onClick={() => setSelectedSize(variant.size)}
-                      className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
-                        isSelected
-                          ? 'bg-red-600/20 border-red-500 text-white'
-                          : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-600'
-                      } ${outOfStock ? 'opacity-60' : ''}`}
-                    >
-                      {variant.size}{' '}
-                      <span className="text-[11px] text-zinc-400">
-                        ({outOfStock ? 'Tükendi' : `${variant.stock} adet`})
-                      </span>
-                    </button>
-                  );
-                })}
+                {modalSizesForColor.map((v) => (
+                  <button
+                    key={v.id || v.size}
+                    onClick={() => setSelectedSize(v.size)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
+                      selectedSize === v.size
+                        ? 'bg-blue-700 text-white border-blue-700'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'
+                    } ${v.stock <= 0 ? 'opacity-50 line-through' : ''}`}
+                  >
+                    {v.size}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="mt-6 pt-5 border-t border-zinc-800 flex items-center justify-between">
-              <div>
-                <span className="text-2xl font-extrabold text-white block">
-                  {activeProduct.price.toLocaleString('tr-TR')} ₺
-                </span>
-                <span className="text-xs text-zinc-400">
-                  {selectedVariant && selectedVariant.stock > 0
-                    ? `Seçili varyant stoğu: ${selectedVariant.stock}`
-                    : 'Seçili varyant stokta yok'}
-                </span>
-              </div>
+            <div className="mt-6 flex items-center justify-between text-sm">
+              <span className={selectedVariant?.stock > 0 ? 'text-emerald-700 font-medium' : 'text-red-600 font-medium'}>
+                {selectedVariant?.stock > 0 ? `Stokta ${selectedVariant.stock} adet var` : 'Stokta yok'}
+              </span>
               <button
                 disabled={!selectedVariant || selectedVariant.stock <= 0}
                 onClick={() => addToCart(activeProduct, selectedVariant)}
-                className="flex items-center gap-2 px-5 py-3 bg-red-600 hover:bg-red-700 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition cursor-pointer"
+                className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white font-semibold rounded-xl transition cursor-pointer"
               >
-                <ShoppingCart className="w-4 h-4" />
                 Sepete Ekle
               </button>
             </div>
@@ -933,274 +925,89 @@ export default function App() {
         </div>
       )}
 
-      {isAdminOpen && session && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleSaveProduct}
-            className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full p-6 relative shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setIsAdminOpen(false);
-                setEditingProductId(null);
-              }}
-              className="absolute top-4 right-4 text-zinc-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-xl font-bold text-white">
-              {editingProductId ? 'Ürünü ve Stokları Düzenle' : 'Varyantlı Ürün Ekle'}
-            </h3>
-
-            <input
-              type="text"
-              placeholder="Ürün adı (örn. LS2 Rapid II Kask)"
-              value={newProduct.name}
-              onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
-            />
-
-            <div className="grid grid-cols-3 gap-3">
-              <input
-                type="text"
-                placeholder="Marka"
-                value={newProduct.brand}
-                onChange={(e) => setNewProduct({ ...newProduct, brand: e.target.value })}
-                className="bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
-              />
-              <select
-                value={newProduct.category}
-                onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
-                className="bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
-              >
-                {CATEGORIES.filter((c) => c !== 'Tümü').map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                placeholder="Fiyat (₺)"
-                value={newProduct.price}
-                onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
-                className="bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
-              />
-            </div>
-
-            <textarea
-              rows={2}
-              placeholder="Açıklama"
-              value={newProduct.description}
-              onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
-            />
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-zinc-300 block">
-                Ürün Görseli (JPG, PNG, WEBP)
-              </label>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] || null;
-                  setImageFile(file);
-                  if (file) setImagePreview(URL.createObjectURL(file));
-                }}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300"
-              />
-              {imagePreview && (
-                <img
-                  src={imagePreview}
-                  alt="Önizleme"
-                  className="h-32 w-full object-cover rounded-xl border border-zinc-800"
-                />
-              )}
-            </div>
-
-            <div className="space-y-2.5 pt-2 border-t border-zinc-800">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-zinc-200">
-                  Varyantlar (En az 1 zorunlu)
-                </span>
-                <button
-                  type="button"
-                  onClick={addVariantRow}
-                  className="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white cursor-pointer"
-                >
-                  + Varyant Satırı Ekle
-                </button>
-              </div>
-
-              {variantRows.map((row, idx) => (
-                <div key={row.id || idx} className="grid grid-cols-12 gap-2 items-center">
-                  <input
-                    type="text"
-                    placeholder="Renk"
-                    value={row.color}
-                    onChange={(e) => updateVariantRow(idx, 'color', e.target.value)}
-                    className="col-span-4 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Beden"
-                    value={row.size}
-                    onChange={(e) => updateVariantRow(idx, 'size', e.target.value)}
-                    className="col-span-3 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    placeholder="Stok"
-                    value={row.stock}
-                    onChange={(e) => updateVariantRow(idx, 'stock', e.target.value)}
-                    className="col-span-2 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white"
-                  />
-                  <input
-                    type="text"
-                    placeholder="SKU"
-                    value={row.sku}
-                    onChange={(e) => updateVariantRow(idx, 'sku', e.target.value)}
-                    className="col-span-2 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-sm text-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeVariantRow(idx)}
-                    disabled={variantRows.length === 1}
-                    className="col-span-1 text-zinc-500 hover:text-red-500 disabled:opacity-30 flex justify-center cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            {adminMessage && <p className="text-sm text-amber-400">{adminMessage}</p>}
-
-            <button
-              type="submit"
-              disabled={savingProduct}
-              className="w-full py-3 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold rounded-xl transition cursor-pointer"
-            >
-              {savingProduct
-                ? 'Kaydediliyor...'
-                : editingProductId
-                ? 'Değişiklikleri Kaydet'
-                : 'Ürünü ve Varyantları Kaydet'}
-            </button>
-          </form>
-        </div>
-      )}
-
+      {/* Sepet Çekmecesi */}
       {isCartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-          <div className="bg-zinc-900 border-l border-zinc-800 w-full max-w-md h-full flex flex-col">
-            <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <ShoppingCart className="w-5 h-5 text-red-500" />
-                Sepetim ({totalItems})
-              </h3>
-              <button
-                onClick={() => setIsCartOpen(false)}
-                className="text-zinc-400 hover:text-white cursor-pointer"
-              >
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white border-l border-slate-200 w-full max-w-md h-full flex flex-col shadow-2xl">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-900">Sepetim ({totalItems})</h3>
+              <button onClick={() => setIsCartOpen(false)} className="text-slate-500 hover:text-slate-900 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {orderCompleted ? (
-                <div className="h-full flex flex-col items-center justify-center text-center py-12">
-                  <CheckCircle2 className="w-16 h-16 text-emerald-500 mb-4" />
-                  <h4 className="text-xl font-bold text-white">Siparişiniz Alındı!</h4>
-                  <p className="text-sm text-zinc-400 mt-2">
-                    Teşekkürler. Sipariş ve stok güncellemesi kaydedildi.
-                  </p>
+                <div className="text-center py-12">
+                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
+                  <p className="text-lg font-bold text-slate-900">Siparişiniz Alındı!</p>
+                  <p className="text-sm text-slate-600 mt-1">En kısa sürede sizinle iletişime geçeceğiz.</p>
                 </div>
               ) : cart.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-zinc-500">
-                  <ShoppingCart className="w-12 h-12 mb-3 opacity-30" />
-                  <p>Sepetiniz şu an boş.</p>
-                </div>
+                <p className="text-center text-slate-500 py-12">Sepetiniz şu an boş.</p>
               ) : (
                 <>
                   {cart.map((item) => (
-                    <div
-                      key={item.cartKey}
-                      className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 flex items-center justify-between gap-3"
-                    >
-                      <div className="flex-1">
-                        <h4 className="text-sm font-bold text-white">{item.name}</h4>
-                        <p className="text-xs text-zinc-400 mt-0.5">
-                          {item.color} • {item.size}
+                    <div key={item.cartKey} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-slate-900 text-sm">{item.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {item.color} / {item.size}
                         </p>
-                        <p className="text-sm font-semibold text-red-400 mt-1">
+                        <p className="text-sm font-bold text-blue-700 mt-1">
                           {(item.price * item.quantity).toLocaleString('tr-TR')} ₺
                         </p>
                       </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => updateQuantity(item.cartKey, -1)}
-                          className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-center hover:bg-zinc-800 cursor-pointer"
-                        >
+                      <div className="flex items-center gap-1.5">
+                        <button onClick={() => updateQuantity(item.cartKey, -1)} className="p-1.5 bg-white border border-slate-200 rounded-lg cursor-pointer">
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-sm font-semibold w-5 text-center">{item.quantity}</span>
-                        <button
-                          onClick={() => updateQuantity(item.cartKey, 1)}
-                          className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-center hover:bg-zinc-800 cursor-pointer"
-                        >
+                        <span className="w-6 text-center text-sm font-semibold">{item.quantity}</span>
+                        <button onClick={() => updateQuantity(item.cartKey, 1)} className="p-1.5 bg-white border border-slate-200 rounded-lg cursor-pointer">
                           <Plus className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          onClick={() => removeFromCart(item.cartKey)}
-                          className="ml-1 text-zinc-500 hover:text-red-500 cursor-pointer"
-                        >
+                        <button onClick={() => removeFromCart(item.cartKey)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg ml-1 cursor-pointer">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
                   ))}
 
-                  <form onSubmit={handleCheckout} className="space-y-3 pt-2 border-t border-zinc-800">
+                  <form onSubmit={handleCheckout} className="pt-4 border-t border-slate-200 space-y-3">
                     <input
                       type="text"
                       placeholder="Ad Soyad"
                       value={customerForm.name}
                       onChange={(e) => setCustomerForm({ ...customerForm, name: e.target.value })}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
                     />
                     <input
                       type="tel"
                       placeholder="Telefon"
                       value={customerForm.phone}
                       onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
                     />
                     <textarea
+                      placeholder="Teslimat Adresi"
                       rows={2}
-                      placeholder="Teslimat adresi"
                       value={customerForm.address}
                       onChange={(e) => setCustomerForm({ ...customerForm, address: e.target.value })}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
                     />
-                    {orderError && <p className="text-xs text-red-400">{orderError}</p>}
+                    {orderError && <p className="text-xs text-red-600 font-medium">{orderError}</p>}
                     <div className="flex items-center justify-between pt-2">
-                      <span className="text-zinc-400 text-sm">Toplam Tutar</span>
-                      <span className="text-xl font-extrabold text-white">
+                      <span className="text-sm text-slate-600">Toplam:</span>
+                      <span className="text-xl font-extrabold text-slate-900">
                         {totalPrice.toLocaleString('tr-TR')} ₺
                       </span>
                     </div>
                     <button
                       type="submit"
                       disabled={submittingOrder}
-                      className="w-full py-3.5 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold rounded-xl transition cursor-pointer"
+                      className="w-full py-3 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 text-white font-semibold rounded-xl transition cursor-pointer"
                     >
-                      {submittingOrder ? 'Kaydediliyor...' : 'Siparişi Tamamla'}
+                      {submittingOrder ? 'Gönderiliyor...' : 'Siparişi Tamamla'}
                     </button>
                   </form>
                 </>
@@ -1210,74 +1017,189 @@ export default function App() {
         </div>
       )}
 
+      {/* Admin Giriş Modalı */}
       {isLoginOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleAdminLogin}
-            className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-sm w-full p-6 relative shadow-2xl space-y-4"
-          >
-            <button
-              type="button"
-              onClick={() => setIsLoginOpen(false)}
-              className="absolute top-4 right-4 text-zinc-400 hover:text-white cursor-pointer"
-            >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onClick={() => setIsLoginOpen(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer">
               <X className="w-5 h-5" />
             </button>
-            <h3 className="text-xl font-bold text-white">Admin Girişi</h3>
-            <input
-              type="email"
-              required
-              placeholder="E-posta"
-              value={loginForm.email}
-              onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
-            />
-            <input
-              type="password"
-              required
-              placeholder="Şifre"
-              value={loginForm.password}
-              onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white"
-            />
-            {loginError && <p className="text-xs text-red-400">{loginError}</p>}
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="w-full py-3 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold rounded-xl transition cursor-pointer"
-            >
-              {loggingIn ? 'Giriş yapılıyor...' : 'Giriş Yap'}
-            </button>
-          </form>
+            <h3 className="text-lg font-bold text-slate-900 mb-4">Admin Girişi</h3>
+            <form onSubmit={handleAdminLogin} className="space-y-3">
+              <input
+                type="email"
+                placeholder="E-posta"
+                value={loginForm.email}
+                onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+              />
+              <input
+                type="password"
+                placeholder="Şifre"
+                value={loginForm.password}
+                onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+              />
+              {loginError && <p className="text-xs text-red-600">{loginError}</p>}
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl transition cursor-pointer"
+              >
+                {loggingIn ? 'Giriş yapılıyor...' : 'Giriş Yap'}
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
-      <footer className="border-t border-zinc-800 bg-zinc-950 mt-16 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div>
-            <h4 className="font-bold text-white text-lg">Zafer Motorlu Araçlar</h4>
-            <p className="text-sm text-zinc-400 mt-1 flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-red-500" />
-              Menderes Mah. Girne Cad. No:70, Dulkadiroğlu / Kahramanmaraş
-            </p>
+      {/* Admin Ürün Ekle / Düzenle Modalı */}
+      {isAdminOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto relative">
+            <button onClick={() => setIsAdminOpen(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer">
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-lg font-bold text-slate-900 mb-4">
+              {editingProductId ? 'Ürünü Düzenle' : 'Yeni Ürün Ekle'}
+            </h3>
+            <form onSubmit={handleSaveProduct} className="space-y-3">
+              <input
+                type="text"
+                placeholder="Ürün Adı"
+                value={newProduct.name}
+                onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  placeholder="Marka"
+                  value={newProduct.brand}
+                  onChange={(e) => setNewProduct({ ...newProduct, brand: e.target.value })}
+                  className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+                />
+                <select
+                  value={newProduct.category}
+                  onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                  className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+                >
+                  {CATEGORIES.filter((c) => c !== 'Tümü').map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+              <input
+                type="number"
+                placeholder="Fiyat (TL)"
+                value={newProduct.price}
+                onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+              />
+              <textarea
+                placeholder="Açıklama"
+                rows={2}
+                value={newProduct.description}
+                onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+              />
+
+              <div className="space-y-2">
+                <label className="text-xs font-semibold text-slate-700 block">Ürün Görseli</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0] || null;
+                    setImageFile(file);
+                    if (file) setImagePreview(URL.createObjectURL(file));
+                  }}
+                  className="text-xs text-slate-600"
+                />
+                {imagePreview && (
+                  <img src={imagePreview} alt="Önizleme" className="w-24 h-24 object-cover rounded-lg border border-slate-200" />
+                )}
+              </div>
+
+              <div className="pt-2 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700">Varyantlar</span>
+                  <button type="button" onClick={addVariantRow} className="text-xs text-blue-700 font-semibold hover:underline cursor-pointer">
+                    + Satır Ekle
+                  </button>
+                </div>
+                {variantRows.map((row, index) => (
+                  <div key={index} className="grid grid-cols-12 gap-2 items-center">
+                    <input
+                      type="text"
+                      placeholder="Renk"
+                      value={row.color}
+                      onChange={(e) => updateVariantRow(index, 'color', e.target.value)}
+                      className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Beden"
+                      value={row.size}
+                      onChange={(e) => updateVariantRow(index, 'size', e.target.value)}
+                      className="col-span-3 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"
+                    />
+                    <input
+                      type="number"
+                      placeholder="Stok"
+                      value={row.stock}
+                      onChange={(e) => updateVariantRow(index, 'stock', e.target.value)}
+                      className="col-span-3 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeVariantRow(index)}
+                      className="col-span-2 p-1.5 text-red-600 hover:bg-red-50 rounded-lg flex justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {adminMessage && <p className="text-xs font-medium text-blue-700">{adminMessage}</p>}
+              <button
+                type="submit"
+                disabled={savingProduct}
+                className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl transition cursor-pointer"
+              >
+                {savingProduct ? 'Kaydediliyor...' : 'Kaydet'}
+              </button>
+            </form>
           </div>
-          <div className="flex items-center gap-6 text-sm text-zinc-400">
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer className="border-t border-slate-200 bg-slate-50 mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-600">
+          <div className="flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-blue-700" />
+            <span>Şeyhadil Mezarlığı Karşısı, Kahramanmaraş</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <span className="flex items-center gap-1.5">
+              <Phone className="w-4 h-4 text-blue-700" />
+              Zafer Motor
+            </span>
             <a
               href="https://instagram.com/zafermotor46"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-2 hover:text-white transition"
+              className="flex items-center gap-1.5 hover:text-blue-700 transition"
             >
-              <Instagram className="w-4 h-4 text-red-500" />
+              <Instagram className="w-4 h-4 text-blue-700" />
               @zafermotor46
             </a>
-            <span className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-red-500" />
-              Mağaza Destek
-            </span>
           </div>
         </div>
       </footer>
     </div>
   );
 }
+
