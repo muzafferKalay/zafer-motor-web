@@ -16,7 +16,6 @@ import {
   SlidersHorizontal,
   Database,
   PackagePlus,
-  LogIn,
   LogOut,
   Pencil,
   ClipboardList,
@@ -424,6 +423,18 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Gizli admin giriş kapısı: sadece ?admin=1 veya /admin ile açılır
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const isAdminPath =
+      window.location.pathname === '/admin' || params.get('admin') === '1';
+
+    if (isAdminPath && !session) {
+      setLoginError('');
+      setIsLoginOpen(true);
+    }
+  }, [session]);
+
   useEffect(() => {
     if (products.length === 0) return;
     const params = new URLSearchParams(window.location.search);
@@ -513,6 +524,10 @@ export default function App() {
     }
     setLoginForm({ email: '', password: '' });
     setIsLoginOpen(false);
+    // Giriş başarılı olunca URL'deki ?admin=1 parametresini temizle
+    const url = new URL(window.location.href);
+    url.searchParams.delete('admin');
+    window.history.replaceState({}, '', url);
   };
 
   const handleAdminLogout = async () => {
@@ -1261,7 +1276,7 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            {session ? (
+            {session && (
               <>
                 <button
                   type="button"
@@ -1296,18 +1311,6 @@ export default function App() {
                   <LogOut className="w-4 h-4" />
                 </button>
               </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginError('');
-                  setIsLoginOpen(true);
-                }}
-                className="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
-              >
-                <LogIn className="w-4 h-4 text-slate-500" />
-                <span className="hidden sm:inline">Admin</span>
-              </button>
             )}
 
             <button
@@ -2127,7 +2130,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Admin Giriş Modalı */}
+      {/* Admin Giriş Modalı (Sadece ?admin=1 veya /admin ile açılır) */}
       {isLoginOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
