@@ -18,6 +18,8 @@ import {
   LogIn,
   LogOut,
   Pencil,
+  ClipboardList,
+  RefreshCw,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { uploadProductImage } from './uploadProductImage';
@@ -65,6 +67,7 @@ const INITIAL_PRODUCTS = [
 const CATEGORIES = ['Tümü', 'Kask', 'Mont', 'Eldiven', 'Yağ & Bakım', 'Yedek Parça', 'Aksesuar'];
 const ACCESSORY_SUBCATEGORIES = ['Tümü', 'Telefon Tutucu', 'İnterkom'];
 const BRANDS = ['Tümü', 'LS2', 'Shoei', 'Revit', 'Motul', 'CFMOTO', 'Mondial', 'TVS', 'Knmaster'];
+const ORDER_STATUSES = ['Yeni', 'Hazırlanıyor', 'Kargolandı', 'İptal'];
 
 const EMPTY_VARIANT = { color: 'Siyah', size: 'L', stock: '5', sku: '' };
 
@@ -128,6 +131,13 @@ export default function App() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
+  // Admin Sipariş Listesi state'leri
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+  const [updatingOrderId, setUpdatingOrderId] = useState(null);
+
   // Admin oturum (Supabase Auth) state'leri
   const [session, setSession] = useState(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -159,6 +169,44 @@ export default function App() {
     setLoadingProducts(false);
   };
 
+  const fetchOrders = async () => {
+    if (!session || !isSupabaseConfigured || !supabase) return;
+    setLoadingOrders(true);
+    setOrdersError('');
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          id,
+          customer_name,
+          customer_phone,
+          customer_address,
+          status,
+          total_amount,
+          created_at,
+          order_items (
+            id,
+            quantity,
+            unit_price,
+            product_variants (
+              color,
+              size,
+              products ( name, brand )
+            )
+          )
+        `)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+      setOrders(data || []);
+    } catch (err) {
+      setOrdersError(err.message || 'Siparişler yüklenemedi.');
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
+
   useEffect(() => {
     fetchProducts();
   }, []);
@@ -175,6 +223,32 @@ export default function App() {
     });
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (isOrdersOpen && session) {
+      fetchOrders();
+    }
+  }, [isOrdersOpen, session]);
+
+  const handleUpdateOrderStatus = async (orderId, nextStatus) => {
+    if (!session || !supabase) return;
+    setUpdatingOrderId(orderId);
+    setOrdersError('');
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: nextStatus })
+        .eq('id', orderId);
+      if (error) throw error;
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
+      );
+    } catch (err) {
+      setOrdersError(err.message || 'Durum güncellenemedi.');
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
 
   const handleAdminLogin = async (e) => {
     e.preventDefault();
@@ -201,6 +275,7 @@ export default function App() {
     if (!supabase) return;
     await supabase.auth.signOut();
     setIsAdminOpen(false);
+    setIsOrdersOpen(false);
     setEditingProductId(null);
   };
 
@@ -659,6 +734,15 @@ export default function App() {
             {session ? (
               <>
                 <button
+                  type="button"
+                  onClick={() => setIsOrdersOpen(true)}
+                  className="flex items-center gap-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-800 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
+                >
+                  <ClipboardList className="w-4 h-4 text-blue-700" />
+                  <span className="hidden sm:inline">Siparişler</span>
+                </button>
+                <button
+                  type="button"
                   onClick={openAddProductModal}
                   className="flex items-center gap-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-800 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
                 >
@@ -666,6 +750,7 @@ export default function App() {
                   <span className="hidden sm:inline">Ürün Ekle</span>
                 </button>
                 <button
+                  type="button"
                   onClick={handleAdminLogout}
                   title="Çıkış Yap"
                   className="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 px-3 py-2 rounded-full text-sm transition cursor-pointer"
@@ -675,6 +760,7 @@ export default function App() {
               </>
             ) : (
               <button
+                type="button"
                 onClick={() => {
                   setLoginError('');
                   setIsLoginOpen(true);
@@ -687,6 +773,7 @@ export default function App() {
             )}
 
             <button
+              type="button"
               onClick={() => setIsCartOpen(true)}
               className="relative flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-full transition cursor-pointer shadow-sm"
             >
@@ -1201,6 +1288,113 @@ export default function App() {
                 </>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Sipariş Listesi Modalı */}
+      {isOrdersOpen && session && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto relative">
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <ClipboardList className="w-5 h-5 text-blue-700" />
+                <h3 className="text-lg font-bold text-slate-900">Gelen Siparişler</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchOrders}
+                  disabled={loadingOrders}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
+                  Yenile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsOrdersOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {ordersError && (
+              <p className="mt-4 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
+                {ordersError}
+              </p>
+            )}
+
+            {loadingOrders ? (
+              <p className="text-sm text-slate-500 py-10 text-center">Siparişler yükleniyor...</p>
+            ) : orders.length === 0 ? (
+              <p className="text-sm text-slate-500 py-10 text-center">Henüz kayıtlı sipariş yok.</p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {orders.map((order) => (
+                  <div
+                    key={order.id}
+                    className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-slate-900 text-sm">
+                          {order.customer_name} •{' '}
+                          <span className="font-medium text-slate-600">{order.customer_phone}</span>
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">{order.customer_address}</p>
+                        {order.created_at && (
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            {new Date(order.created_at).toLocaleString('tr-TR')}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <select
+                          aria-label="Sipariş durumu"
+                          value={order.status || 'Yeni'}
+                          disabled={updatingOrderId === order.id}
+                          onChange={(e) => handleUpdateOrderStatus(order.id, e.target.value)}
+                          className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-700 cursor-pointer"
+                        >
+                          {ORDER_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="text-sm font-extrabold text-blue-700">
+                          {Number(order.total_amount || 0).toLocaleString('tr-TR')} ₺
+                        </span>
+                      </div>
+                    </div>
+
+                    {Array.isArray(order.order_items) && order.order_items.length > 0 && (
+                      <div className="pt-2 border-t border-slate-200/80 flex flex-wrap gap-1.5">
+                        {order.order_items.map((item) => {
+                          const prodName = item.product_variants?.products?.name || 'Ürün';
+                          const brand = item.product_variants?.products?.brand || '';
+                          const color = item.product_variants?.color || '';
+                          const size = item.product_variants?.size || '';
+                          return (
+                            <span
+                              key={item.id}
+                              className="text-xs bg-white border border-slate-200 rounded-md px-2 py-1 text-slate-700"
+                            >
+                              {brand ? `${brand} ` : ''}
+                              {prodName} ({color}/{size}) x{item.quantity}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
