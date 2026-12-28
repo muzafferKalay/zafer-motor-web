@@ -20,6 +20,7 @@ import {
   Pencil,
   ClipboardList,
   RefreshCw,
+  ArchiveRestore,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { uploadProductImage } from './uploadProductImage';
@@ -131,6 +132,13 @@ export default function App() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
+  // Arşivlenen Ürünler state'leri
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [archivedProducts, setArchivedProducts] = useState([]);
+  const [loadingArchived, setLoadingArchived] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
+  const [restoringProductId, setRestoringProductId] = useState(null);
+
   // Admin Sipariş Listesi state'leri
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [orders, setOrders] = useState([]);
@@ -167,6 +175,47 @@ export default function App() {
       setDataSource('yerel');
     }
     setLoadingProducts(false);
+  };
+
+  const fetchArchivedProducts = async () => {
+    if (!session || !isSupabaseConfigured || !supabase) return;
+    setLoadingArchived(true);
+    setArchiveError('');
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select(`
+          id, name, brand, category, description, price, image_url,
+          product_variants ( id, color, size, stock, sku )
+        `)
+        .eq('is_active', false)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setArchivedProducts(normalizeProducts(data || []));
+    } catch (err) {
+      setArchiveError(err.message || 'Arşivdeki ürünler yüklenemedi.');
+    } finally {
+      setLoadingArchived(false);
+    }
+  };
+
+  const handleRestoreProduct = async (productId) => {
+    if (!session || !isSupabaseConfigured || !supabase) return;
+    setRestoringProductId(productId);
+    setArchiveError('');
+    try {
+      const { error } = await supabase
+        .from('products')
+        .update({ is_active: true })
+        .eq('id', productId);
+      if (error) throw error;
+      setArchivedProducts((prev) => prev.filter((p) => p.id !== productId));
+      await fetchProducts();
+    } catch (err) {
+      setArchiveError(err.message || 'Ürün geri yüklenemedi.');
+    } finally {
+      setRestoringProductId(null);
+    }
   };
 
   const fetchOrders = async () => {
@@ -230,6 +279,12 @@ export default function App() {
     }
   }, [isOrdersOpen, session]);
 
+  useEffect(() => {
+    if (isArchiveOpen && session) {
+      fetchArchivedProducts();
+    }
+  }, [isArchiveOpen, session]);
+
   const handleUpdateOrderStatus = async (orderId, nextStatus) => {
     if (!session || !supabase) return;
     setUpdatingOrderId(orderId);
@@ -276,6 +331,7 @@ export default function App() {
     await supabase.auth.signOut();
     setIsAdminOpen(false);
     setIsOrdersOpen(false);
+    setIsArchiveOpen(false);
     setEditingProductId(null);
   };
 
@@ -329,6 +385,7 @@ export default function App() {
     }
     if (activeProduct?.id === productId) setActiveProduct(null);
     await fetchProducts();
+    if (isArchiveOpen) await fetchArchivedProducts();
   };
 
   const brandOptions = useMemo(() => {
@@ -743,6 +800,14 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setIsArchiveOpen(true)}
+                  className="flex items-center gap-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-800 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
+                >
+                  <ArchiveRestore className="w-4 h-4 text-blue-700" />
+                  <span className="hidden sm:inline">Arşiv</span>
+                </button>
+                <button
+                  type="button"
                   onClick={openAddProductModal}
                   className="flex items-center gap-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-800 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
                 >
@@ -1006,7 +1071,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => handleArchiveProduct(product.id)}
-                              title="Ürünü Gizle / Sil"
+                              title="Ürünü Arşivle / Gizle"
                               className="p-2.5 bg-slate-50 hover:bg-red-50 border border-slate-200 hover:border-red-300 text-slate-500 hover:text-red-600 rounded-xl transition cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1288,6 +1353,76 @@ export default function App() {
                 </>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Arşivlenen Ürünler Modalı */}
+      {isArchiveOpen && session && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto relative">
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <ArchiveRestore className="w-5 h-5 text-blue-700" />
+                <h3 className="text-lg font-bold text-slate-900">Arşivlenen Ürünler</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchArchivedProducts}
+                  disabled={loadingArchived}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingArchived ? 'animate-spin' : ''}`} />
+                  Yenile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsArchiveOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {archiveError && (
+              <p className="mt-4 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
+                {archiveError}
+              </p>
+            )}
+
+            {loadingArchived ? (
+              <p className="text-sm text-slate-500 py-10 text-center">Arşiv yükleniyor...</p>
+            ) : archivedProducts.length === 0 ? (
+              <p className="text-sm text-slate-500 py-10 text-center">Arşivde gizlenmiş ürün yok.</p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {archivedProducts.map((product) => (
+                  <div
+                    key={product.id}
+                    className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 flex items-center justify-between gap-4"
+                  >
+                    <div>
+                      <p className="font-bold text-slate-900 text-sm">{product.name}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {product.brand} • {product.category} •{' '}
+                        {product.price.toLocaleString('tr-TR')} ₺
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={restoringProductId === product.id}
+                      onClick={() => handleRestoreProduct(product.id)}
+                      className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 text-white text-xs font-semibold rounded-xl transition cursor-pointer shrink-0"
+                    >
+                      <ArchiveRestore className="w-4 h-4" />
+                      {restoringProductId === product.id ? 'Alınıyor...' : 'Geri Al'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
