@@ -69,7 +69,6 @@ const INITIAL_PRODUCTS = [
 
 const CATEGORIES = ['Tümü', 'Kask', 'Mont', 'Eldiven', 'Yağ & Bakım', 'Yedek Parça', 'Aksesuar'];
 const ACCESSORY_SUBCATEGORIES = ['Tümü', 'Telefon Tutucu', 'İnterkom'];
-const BRANDS = ['Tümü', 'LS2', 'Shoei', 'Revit', 'Motul', 'CFMOTO', 'Mondial', 'TVS', 'Knmaster'];
 const ORDER_STATUSES = ['Yeni', 'Hazırlanıyor', 'Kargolandı', 'İptal'];
 
 const STORE_PHONE_DISPLAY = '0 (5XX) XXX XX XX';
@@ -548,10 +547,39 @@ export default function App() {
     }
   };
 
+  // Seçili kategori ve alt kategoriye göre markaları daralt
   const brandOptions = useMemo(() => {
-    const dynamicBrands = products.map((p) => p.brand).filter(Boolean);
-    return ['Tümü', ...new Set([...BRANDS.filter((b) => b !== 'Tümü'), ...dynamicBrands])];
-  }, [products]);
+    const categoryProducts = products.filter((product) => {
+      const matchesCategory =
+        selectedCategory === 'Tümü' || product.category === selectedCategory;
+      const text = `${product.name} ${product.description || ''} ${product.category}`.toLowerCase();
+      const matchesSubCategory =
+        selectedCategory !== 'Aksesuar' ||
+        selectedSubCategory === 'Tümü' ||
+        (selectedSubCategory === 'Telefon Tutucu' &&
+          (text.includes('telefon') || text.includes('tutucu') || text.includes('tt-'))) ||
+        (selectedSubCategory === 'İnterkom' &&
+          (text.includes('interkom') ||
+            text.includes('kn6100') ||
+            text.includes('kn2300') ||
+            text.includes('kn1200')));
+      return matchesCategory && matchesSubCategory;
+    });
+
+    const dynamicBrands = categoryProducts.map((p) => p.brand).filter(Boolean);
+    return ['Tümü', ...new Set(dynamicBrands)];
+  }, [products, selectedCategory, selectedSubCategory]);
+
+  const handleSelectCategory = (category) => {
+    setSelectedCategory(category);
+    setSelectedSubCategory('Tümü');
+    setSelectedBrand('Tümü');
+  };
+
+  const handleSelectSubCategory = (sub) => {
+    setSelectedSubCategory(sub);
+    setSelectedBrand('Tümü');
+  };
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
@@ -1078,10 +1106,7 @@ export default function App() {
               <button
                 key={category}
                 type="button"
-                onClick={() => {
-                  setSelectedCategory(category);
-                  setSelectedSubCategory('Tümü');
-                }}
+                onClick={() => handleSelectCategory(category)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${
                   selectedCategory === category
                     ? 'bg-blue-700 text-white shadow-sm'
@@ -1100,7 +1125,7 @@ export default function App() {
                 <button
                   key={sub}
                   type="button"
-                  onClick={() => setSelectedSubCategory(sub)}
+                  onClick={() => handleSelectSubCategory(sub)}
                   className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
                     selectedSubCategory === sub
                       ? 'bg-blue-700 text-white'
@@ -1157,6 +1182,8 @@ export default function App() {
                       <img
                         src={product.image_url}
                         alt={product.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition"
                       />
                     ) : (
