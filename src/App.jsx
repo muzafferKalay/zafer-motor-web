@@ -70,6 +70,7 @@ const INITIAL_PRODUCTS = [
 ];
 
 const CATEGORIES = ['Tümü', 'Kask', 'Mont', 'Eldiven', 'Yağ & Bakım', 'Yedek Parça', 'Aksesuar'];
+const FEATURED_BRANDS = ['CFMOTO', 'Mondial', 'TVS', 'LS2', 'Shoei', "Rev'it", 'Motul', 'Givi', 'Knmaster'];
 const ACCESSORY_SUBCATEGORIES = ['Tümü', 'Telefon Tutucu', 'İnterkom'];
 const STOCK_FILTERS = [
   { id: 'all', label: 'Tüm Stok' },
@@ -231,6 +232,7 @@ function downloadImportTemplate() {
 
 export default function App() {
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
+  const [brokenImages, setBrokenImages] = useState({});
   const [dataSource, setDataSource] = useState('yerel');
   const [loadingProducts, setLoadingProducts] = useState(false);
 
@@ -257,7 +259,6 @@ export default function App() {
   const [lastOrderSummary, setLastOrderSummary] = useState('');
   const [copiedSummary, setCopiedSummary] = useState(false);
 
-  // Ürün Ekleme / Düzenleme modal state'leri
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState(null);
   const [newProduct, setNewProduct] = useState({
@@ -274,20 +275,17 @@ export default function App() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
-  // Excel / CSV Toplu Yükleme & Önizleme state'leri
   const [importingFile, setImportingFile] = useState(false);
   const [importReport, setImportReport] = useState('');
   const [upsertBySku, setUpsertBySku] = useState(true);
   const [importPreview, setImportPreview] = useState(null);
 
-  // Arşivlenen Ürünler state'leri
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [archivedProducts, setArchivedProducts] = useState([]);
   const [loadingArchived, setLoadingArchived] = useState(false);
   const [archiveError, setArchiveError] = useState('');
   const [restoringProductId, setRestoringProductId] = useState(null);
 
-  // Admin Sipariş Listesi state'leri
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -296,7 +294,6 @@ export default function App() {
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('Tümü');
 
-  // Admin oturum (Supabase Auth) state'leri
   const [session, setSession] = useState(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
@@ -423,7 +420,6 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Gizli admin giriş kapısı: sadece ?admin=1 veya /admin ile açılır
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const isAdminPath =
@@ -524,7 +520,6 @@ export default function App() {
     }
     setLoginForm({ email: '', password: '' });
     setIsLoginOpen(false);
-    // Giriş başarılı olunca URL'deki ?admin=1 parametresini temizle
     const url = new URL(window.location.href);
     url.searchParams.delete('admin');
     window.history.replaceState({}, '', url);
@@ -809,7 +804,7 @@ export default function App() {
     });
 
     const dynamicBrands = categoryProducts.map((p) => p.brand).filter(Boolean);
-    return ['Tümü', ...new Set(dynamicBrands)];
+    return ['Tümü', ...new Set([...FEATURED_BRANDS, ...dynamicBrands])];
   }, [products, selectedCategory, selectedSubCategory]);
 
   const handleSelectCategory = (category) => {
@@ -837,7 +832,9 @@ export default function App() {
             text.includes('kn6100') ||
             text.includes('kn2300') ||
             text.includes('kn1200')));
-      const matchesBrand = selectedBrand === 'Tümü' || product.brand === selectedBrand;
+      const matchesBrand =
+        selectedBrand === 'Tümü' ||
+        String(product.brand || '').toLowerCase() === selectedBrand.toLowerCase();
       const q = searchQuery.toLowerCase();
       const matchesSearch =
         product.name.toLowerCase().includes(q) ||
@@ -1330,21 +1327,21 @@ export default function App() {
         </div>
       </header>
 
-      {/* Hero */}
+      {/* Hero + Yetkili Bayi Vitrin Kartı */}
       <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-br from-slate-50 via-white to-blue-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="max-w-2xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-11 sm:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7">
             <span className="inline-block px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold tracking-wider mb-4">
-              CFMOTO • MONDIAL • TVS • LS2 • SHOEI • REV&apos;IT
+              ZAFER MOTORLU ARAÇLAR • KAHRAMANMARAŞ
             </span>
             <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
               Sürüşe Hazır Mısın?
             </h2>
-            <p className="mt-4 text-slate-600 text-base sm:text-lg">
-              Kahramanmaraş&apos;ın güvenilir motosiklet ekipman ve yedek parça mağazası. Varyant bazlı
-              stok takibi, orijinal ürünler ve hızlı kargo.
+            <p className="mt-4 text-slate-600 text-base sm:text-lg max-w-xl">
+              Şeyhadil Mezarlığı Karşısı&apos;nda varyant bazlı stok takibi, orijinal ekipman ve
+              yedek parça.
             </p>
-            <div className="mt-7 flex flex-wrap gap-6 text-sm text-slate-700 font-medium">
+            <div className="mt-6 flex flex-wrap gap-6 text-sm text-slate-700 font-medium">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-blue-700" />
                 <span>%100 Orijinal Ürün</span>
@@ -1355,11 +1352,52 @@ export default function App() {
               </div>
             </div>
           </div>
+
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl bg-slate-950 text-white p-6 border border-blue-900/60 shadow-lg">
+              <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+                <img
+                  src="/zmalogo.png"
+                  alt="ZMA"
+                  className="h-11 w-auto object-contain brightness-0 invert"
+                />
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-600/25 text-blue-200 border border-blue-400/30">
+                  Yetkili Bayi
+                </span>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {FEATURED_BRANDS.map((brand) => (
+                  <button
+                    key={brand}
+                    type="button"
+                    onClick={() => {
+                      setSelectedBrand(brand);
+                      document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="px-2.5 py-1 rounded-md text-xs font-medium bg-white/5 hover:bg-blue-700 text-slate-200 hover:text-white border border-white/10 transition cursor-pointer"
+                  >
+                    {brand}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+                <span>09:00–19:00</span>
+                <a
+                  href="https://instagram.com/zafermotor46"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-blue-300 hover:text-white font-semibold"
+                >
+                  @zafermotor46
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Main Catalog */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <main id="katalog" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="md:hidden relative mb-6">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -1494,39 +1532,31 @@ export default function App() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProducts.map((product) => {
               const totalStock = product.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
+              const showImage = Boolean(product.image_url) && !brokenImages[product.id];
               return (
                 <div
                   key={product.id}
                   className="group bg-white border border-slate-200 hover:border-blue-300 hover:shadow-md rounded-2xl overflow-hidden flex flex-col justify-between transition"
                 >
-                  <div className="h-52 bg-slate-50 flex items-center justify-center relative overflow-hidden border-b border-slate-100 p-3">
-                    {product.image_url ? (
+                  <div className="aspect-[4/3] bg-slate-50 flex items-center justify-center relative overflow-hidden border-b border-slate-100 p-4">
+                    {showImage ? (
                       <img
                         src={product.image_url}
                         alt={product.name}
                         loading="lazy"
                         decoding="async"
+                        onError={() =>
+                          setBrokenImages((prev) => ({ ...prev, [product.id]: true }))
+                        }
                         className="w-full h-full object-contain group-hover:scale-105 transition"
                       />
                     ) : (
-                      <div className="text-center p-6">
-                        <div className="w-16 h-16 mx-auto rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-blue-700 font-black text-xl group-hover:scale-105 transition">
+                      <div className="text-center p-4">
+                        <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-slate-900 to-blue-800 text-white shadow-xs flex items-center justify-center font-black text-xl group-hover:scale-105 transition">
                           {product.brand.slice(0, 2).toUpperCase()}
                         </div>
-                        <span
-                          className={`mt-2.5 inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
-                            totalStock === 0
-                              ? 'bg-red-50 text-red-700 border border-red-200'
-                              : totalStock <= 3
-                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                : 'bg-white text-slate-600 border border-slate-200'
-                          }`}
-                        >
-                          {totalStock === 0
-                            ? 'Tükendi'
-                            : totalStock <= 3
-                              ? `Son ${totalStock} Adet`
-                              : `${product.variants.length} varyant • Stok: ${totalStock}`}
+                        <span className="mt-2.5 block text-xs font-semibold text-slate-600">
+                          {product.brand} • {product.category}
                         </span>
                       </div>
                     )}
@@ -1541,19 +1571,21 @@ export default function App() {
                   <div className="p-5 flex-1 flex flex-col">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-lg font-bold text-slate-900 leading-snug">{product.name}</h3>
-                      {product.image_url && (
-                        <span
-                          className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                            totalStock === 0
-                              ? 'bg-red-50 text-red-700 border border-red-200'
-                              : totalStock <= 3
-                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                                : 'bg-slate-50 text-slate-600 border border-slate-200'
-                          }`}
-                        >
-                          {totalStock === 0 ? 'Tükendi' : totalStock <= 3 ? `Son ${totalStock}` : `Stok: ${totalStock}`}
-                        </span>
-                      )}
+                      <span
+                        className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                          totalStock === 0
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : totalStock <= 3
+                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                              : 'bg-slate-50 text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        {totalStock === 0
+                          ? 'Tükendi'
+                          : totalStock <= 3
+                            ? `Son ${totalStock}`
+                            : `Stok: ${totalStock}`}
+                      </span>
                     </div>
                     <p className="mt-2 text-sm text-slate-600 line-clamp-2 flex-1">
                       {product.description}
@@ -1635,10 +1667,13 @@ export default function App() {
               <X className="w-5 h-5" />
             </button>
 
-            {activeProduct.image_url && (
+            {activeProduct.image_url && !brokenImages[activeProduct.id] && (
               <img
                 src={activeProduct.image_url}
                 alt={activeProduct.name}
+                onError={() =>
+                  setBrokenImages((prev) => ({ ...prev, [activeProduct.id]: true }))
+                }
                 className="w-full h-48 object-contain bg-slate-50 rounded-xl mb-4 border border-slate-100 p-2"
               />
             )}
@@ -2130,7 +2165,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Admin Giriş Modalı (Sadece ?admin=1 veya /admin ile açılır) */}
+      {/* Admin Giriş Modalı */}
       {isLoginOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
