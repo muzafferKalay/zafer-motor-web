@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+﻿import React, { useState, useMemo, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import {
   ShoppingCart,
@@ -85,8 +85,8 @@ const SORT_OPTIONS = [
 ];
 const ORDER_STATUSES = ['Yeni', 'Hazırlanıyor', 'Kargolandı', 'İptal'];
 
-const STORE_PHONE_DISPLAY = '0 (5XX) XXX XX XX';
-const STORE_PHONE_WA = '905XXXXXXXXX';
+const STORE_PHONE_DISPLAY = '0 (531) 673 27 28';
+const STORE_PHONE_WA = '905316732728';
 
 const EMPTY_VARIANT = { color: 'Siyah', size: 'L', stock: '5', sku: '' };
 
@@ -2455,3 +2455,4 @@ export default function App() {
     </div>
   );
 }
+
