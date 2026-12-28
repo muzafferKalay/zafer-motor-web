@@ -104,10 +104,12 @@ export default function App() {
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
 
-  const [customerForm, setCustomerForm] = useState({ name: '', phone: '', address: '' });
+  const [customerForm, setCustomerForm] = useState({ name: '', phone: '', address: '', note: '' });
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState('');
   const [orderCompleted, setOrderCompleted] = useState(false);
+  const [lastOrderSummary, setLastOrderSummary] = useState('');
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   // Ürün Ekleme / Düzenleme modal state'leri
   const [isAdminOpen, setIsAdminOpen] = useState(false);
@@ -599,13 +601,26 @@ export default function App() {
         await fetchProducts();
       }
 
+      const summaryLines = [
+        'Zafer Motor Sipariş Özeti',
+        `Müşteri: ${customerForm.name.trim()} (${customerForm.phone.trim()})`,
+        `Adres: ${customerForm.address.trim()}`,
+        customerForm.note.trim() ? `Not: ${customerForm.note.trim()}` : null,
+        'Ürünler:',
+        ...cart.map(
+          (item) =>
+            `- ${item.brand} ${item.name} [${item.color} / ${item.size}] x${item.quantity} = ${(
+              item.price * item.quantity
+            ).toLocaleString('tr-TR')} ₺`
+        ),
+        `Toplam: ${totalPrice.toLocaleString('tr-TR')} ₺`,
+      ].filter(Boolean);
+
+      setLastOrderSummary(summaryLines.join('\n'));
+      setCopiedSummary(false);
       setOrderCompleted(true);
       setCart([]);
-      setCustomerForm({ name: '', phone: '', address: '' });
-      setTimeout(() => {
-        setOrderCompleted(false);
-        setIsCartOpen(false);
-      }, 3000);
+      setCustomerForm({ name: '', phone: '', address: '', note: '' });
     } catch (err) {
       setOrderError(err.message || 'Sipariş kaydedilirken bir hata oluştu.');
     } finally {
@@ -1045,7 +1060,10 @@ export default function App() {
               <h3 className="text-lg font-bold text-slate-900">Sepetim ({totalItems})</h3>
               <button
                 type="button"
-                onClick={() => setIsCartOpen(false)}
+                onClick={() => {
+                  setIsCartOpen(false);
+                  setOrderCompleted(false);
+                }}
                 className="text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1054,10 +1072,42 @@ export default function App() {
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {orderCompleted ? (
-                <div className="text-center py-12">
-                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
-                  <p className="text-lg font-bold text-slate-900">Siparişiniz Alındı!</p>
-                  <p className="text-sm text-slate-600 mt-1">En kısa sürede sizinle iletişime geçeceğiz.</p>
+                <div className="text-center py-8 space-y-4">
+                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+                  <div>
+                    <p className="text-lg font-bold text-slate-900">Siparişiniz Alındı!</p>
+                    <p className="text-sm text-slate-600 mt-1">
+                      Stok düşümü yapıldı; dilerseniz sipariş özetini kopyalayın veya WhatsApp ile paylaşın.
+                    </p>
+                  </div>
+                  {lastOrderSummary && (
+                    <>
+                      <pre className="text-left text-xs bg-slate-50 border border-slate-200 rounded-xl p-3.5 whitespace-pre-wrap text-slate-700 font-sans">
+                        {lastOrderSummary}
+                      </pre>
+                      <div className="flex flex-col gap-2">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(lastOrderSummary);
+                            setCopiedSummary(true);
+                            setTimeout(() => setCopiedSummary(false), 2000);
+                          }}
+                          className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 text-sm font-semibold rounded-xl transition cursor-pointer"
+                        >
+                          {copiedSummary ? 'Özet Kopyalandı' : 'Sipariş Özetini Kopyala'}
+                        </button>
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(lastOrderSummary)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition"
+                        >
+                          WhatsApp ile Gönder
+                        </a>
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : cart.length === 0 ? (
                 <p className="text-center text-slate-500 py-12">Sepetiniz şu an boş.</p>
@@ -1124,6 +1174,13 @@ export default function App() {
                       rows={2}
                       value={customerForm.address}
                       onChange={(e) => setCustomerForm({ ...customerForm, address: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Teslimat notu (ör. kargo / mağazadan teslim)"
+                      value={customerForm.note}
+                      onChange={(e) => setCustomerForm({ ...customerForm, note: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
                     />
                     {orderError && <p className="text-xs text-red-600 font-medium">{orderError}</p>}
@@ -1351,5 +1408,3 @@ export default function App() {
     </div>
   );
 }
-
-
