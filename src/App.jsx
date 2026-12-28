@@ -25,6 +25,7 @@ import {
   Upload,
   MessageCircle,
   Download,
+  Share2,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { uploadProductImage } from './uploadProductImage';
@@ -247,6 +248,8 @@ export default function App() {
   const [activeProduct, setActiveProduct] = useState(null);
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
+  const [copiedProductLink, setCopiedProductLink] = useState(false);
+  const [updatingVariantStockId, setUpdatingVariantStockId] = useState(null);
 
   const [customerForm, setCustomerForm] = useState({ name: '', phone: '', address: '', note: '' });
   const [submittingOrder, setSubmittingOrder] = useState(false);
@@ -422,6 +425,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (products.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get('product');
+    if (productId && !activeProduct) {
+      const found = products.find((p) => String(p.id) === String(productId));
+      if (found) {
+        openProductModal(found);
+      }
+    }
+  }, [products]);
+
+  useEffect(() => {
     if (isOrdersOpen && session) {
       fetchOrders();
     }
@@ -561,9 +576,43 @@ export default function App() {
       setAdminMessage(`Silme hatası: ${error.message}`);
       return;
     }
-    if (activeProduct?.id === productId) setActiveProduct(null);
+    if (activeProduct?.id === productId) closeProductModal();
     await fetchProducts();
     if (isArchiveOpen) await fetchArchivedProducts();
+  };
+
+  const handleQuickStockAdjust = async (variant, delta) => {
+    if (!session || !variant?.id || !isSupabaseConfigured || !supabase) return;
+    const nextStock = Math.max(0, Number(variant.stock || 0) + delta);
+    setUpdatingVariantStockId(variant.id);
+    try {
+      const { error } = await supabase
+        .from('product_variants')
+        .update({ stock: nextStock })
+        .eq('id', variant.id);
+      if (error) throw error;
+
+      setProducts((prev) =>
+        prev.map((p) => ({
+          ...p,
+          variants: p.variants.map((v) =>
+            v.id === variant.id ? { ...v, stock: nextStock } : v
+          ),
+        }))
+      );
+      setActiveProduct((prev) =>
+        prev
+          ? {
+              ...prev,
+              variants: prev.variants.map((v) =>
+                v.id === variant.id ? { ...v, stock: nextStock } : v
+              ),
+            }
+          : prev
+      );
+    } finally {
+      setUpdatingVariantStockId(null);
+    }
   };
 
   const handlePrepareBulkImport = async (e) => {
@@ -830,9 +879,29 @@ export default function App() {
 
   const openProductModal = (product) => {
     setActiveProduct(product);
+    setCopiedProductLink(false);
     const firstAvailable = product.variants.find((v) => v.stock > 0) || product.variants[0];
     setSelectedColor(firstAvailable?.color || 'Standart');
     setSelectedSize(firstAvailable?.size || 'Standart');
+    const url = new URL(window.location.href);
+    url.searchParams.set('product', product.id);
+    window.history.replaceState({}, '', url);
+  };
+
+  const closeProductModal = () => {
+    setActiveProduct(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('product');
+    window.history.replaceState({}, '', url);
+  };
+
+  const handleCopyProductLink = async () => {
+    if (!activeProduct) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('product', activeProduct.id);
+    await navigator.clipboard.writeText(url.toString());
+    setCopiedProductLink(true);
+    setTimeout(() => setCopiedProductLink(false), 2000);
   };
 
   const modalColors = useMemo(() => {
@@ -900,7 +969,7 @@ export default function App() {
         },
       ];
     });
-    setActiveProduct(null);
+    closeProductModal();
     setIsCartOpen(true);
   };
 
@@ -1557,7 +1626,7 @@ export default function App() {
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 relative shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
             <button
               type="button"
-              onClick={() => setActiveProduct(null)}
+              onClick={closeProductModal}
               className="absolute top-4 right-4 z-10 bg-slate-100 hover:bg-slate-200 text-slate-600 p-1.5 rounded-full cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -1624,14 +1693,38 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-between text-sm">
-              <span
-                className={
-                  selectedVariant?.stock > 0 ? 'text-emerald-700 font-medium' : 'text-red-600 font-medium'
-                }
-              >
-                {selectedVariant?.stock > 0 ? `Stokta ${selectedVariant.stock} adet var` : 'Stokta yok'}
-              </span>
+            <div className="mt-6 flex items-center justify-between text-sm gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className={
+                    selectedVariant?.stock > 0 ? 'text-emerald-700 font-medium' : 'text-red-600 font-medium'
+                  }
+                >
+                  {selectedVariant?.stock > 0 ? `Stokta ${selectedVariant.stock} adet var` : 'Stokta yok'}
+                </span>
+                {session && selectedVariant?.id && (
+                  <div className="inline-flex items-center gap-1 ml-1">
+                    <button
+                      type="button"
+                      disabled={updatingVariantStockId === selectedVariant.id}
+                      onClick={() => handleQuickStockAdjust(selectedVariant, -1)}
+                      className="p-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded cursor-pointer"
+                      title="Stoğu 1 azalt"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingVariantStockId === selectedVariant.id}
+                      onClick={() => handleQuickStockAdjust(selectedVariant, 1)}
+                      className="p-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded cursor-pointer"
+                      title="Stoğu 1 artır"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 disabled={!selectedVariant || selectedVariant.stock <= 0}
@@ -1642,15 +1735,25 @@ export default function App() {
               </button>
             </div>
 
-            <a
-              href={buildProductQuestionUrl(activeProduct)}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-xl transition"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Bu Ürün Hakkında WhatsApp&apos;tan Sor
-            </a>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <a
+                href={buildProductQuestionUrl(activeProduct)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-xl transition"
+              >
+                <MessageCircle className="w-4 h-4" />
+                WhatsApp&apos;tan Sor
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyProductLink}
+                className="inline-flex items-center justify-center gap-2 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                {copiedProductLink ? 'Link Kopyalandı' : 'Linki Kopyala'}
+              </button>
+            </div>
           </div>
         </div>
       )}
