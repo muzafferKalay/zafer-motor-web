@@ -85,8 +85,8 @@ const SORT_OPTIONS = [
 ];
 const ORDER_STATUSES = ['Yeni', 'Hazırlanıyor', 'Kargolandı', 'İptal'];
 
-const STORE_PHONE_DISPLAY = '0 (531) 673 27 28';
-const STORE_PHONE_WA = '905316732728';
+const STORE_PHONE_DISPLAY = '0 (5XX) XXX XX XX';
+const STORE_PHONE_WA = '905XXXXXXXXX';
 
 const EMPTY_VARIANT = { color: 'Siyah', size: 'L', stock: '5', sku: '' };
 
@@ -259,6 +259,7 @@ export default function App() {
   const [lastOrderSummary, setLastOrderSummary] = useState('');
   const [copiedSummary, setCopiedSummary] = useState(false);
 
+  // Admin Ürün Ekleme / Düzenleme
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState(null);
   const [newProduct, setNewProduct] = useState({
@@ -275,17 +276,20 @@ export default function App() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
+  // Excel / CSV Toplu Yükleme
   const [importingFile, setImportingFile] = useState(false);
   const [importReport, setImportReport] = useState('');
   const [upsertBySku, setUpsertBySku] = useState(true);
   const [importPreview, setImportPreview] = useState(null);
 
+  // Arşiv
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [archivedProducts, setArchivedProducts] = useState([]);
   const [loadingArchived, setLoadingArchived] = useState(false);
   const [archiveError, setArchiveError] = useState('');
   const [restoringProductId, setRestoringProductId] = useState(null);
 
+  // Admin Siparişler
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -294,11 +298,50 @@ export default function App() {
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('Tümü');
 
+  // Müşteri Sipariş Takip (RPC)
+  const [isTrackOpen, setIsTrackOpen] = useState(false);
+  const [trackForm, setTrackForm] = useState({ orderId: '', phone: '' });
+  const [trackResult, setTrackResult] = useState(null);
+  const [trackError, setTrackError] = useState('');
+  const [trackingOrder, setTrackingOrder] = useState(false);
+
+  // Admin Auth
   const [session, setSession] = useState(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
+
+  const handleTrackOrder = async (e) => {
+    e.preventDefault();
+    setTrackError('');
+    setTrackResult(null);
+    if (!trackForm.orderId.trim() || !trackForm.phone.trim()) {
+      setTrackError('Sipariş numarası ve telefon numaranızı girin.');
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setTrackError('Veritabanı bağlantısı kurulu değil.');
+      return;
+    }
+    setTrackingOrder(true);
+    try {
+      const { data, error } = await supabase.rpc('get_order_status', {
+        p_order_id: trackForm.orderId.trim(),
+        p_phone: trackForm.phone.trim(),
+      });
+      if (error) throw error;
+      if (!data) {
+        setTrackError('Bu bilgilere ait sipariş bulunamadı.');
+      } else {
+        setTrackResult(data);
+      }
+    } catch {
+      setTrackError('Geçerli bir sipariş numarası girdiğinizden emin olun.');
+    } finally {
+      setTrackingOrder(false);
+    }
+  };
 
   const fetchProducts = async () => {
     if (!isSupabaseConfigured || !supabase) {
@@ -1309,6 +1352,19 @@ export default function App() {
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setTrackError('');
+                setTrackResult(null);
+                setIsTrackOpen(true);
+              }}
+              className="flex items-center gap-1.5 bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-slate-800 px-3 py-2 rounded-full text-sm font-medium transition cursor-pointer"
+            >
+              <ClipboardList className="w-4 h-4 text-blue-700" />
+              <span className="hidden sm:inline">Sipariş Takip</span>
+            </button>
 
             <button
               type="button"
@@ -2417,6 +2473,79 @@ export default function App() {
         </div>
       )}
 
+      {/* Müşteri Sipariş Takip Modalı */}
+      {isTrackOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setIsTrackOpen(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h3 className="text-lg font-bold text-slate-900 mb-1">Sipariş Takip</h3>
+            <p className="text-xs text-slate-500 mb-4">
+              Sipariş numaranızı ve siparişte kullandığınız telefon numarasını girin.
+            </p>
+            <form onSubmit={handleTrackOrder} className="space-y-3">
+              <input
+                type="text"
+                placeholder="Sipariş No (UUID)"
+                value={trackForm.orderId}
+                onChange={(e) => setTrackForm({ ...trackForm, orderId: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+              />
+              <input
+                type="tel"
+                placeholder="Telefon Numarası"
+                value={trackForm.phone}
+                onChange={(e) => setTrackForm({ ...trackForm, phone: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
+              />
+              {trackError && <p className="text-xs text-red-600 font-medium">{trackError}</p>}
+              <button
+                type="submit"
+                disabled={trackingOrder}
+                className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 text-white font-semibold rounded-xl transition cursor-pointer"
+              >
+                {trackingOrder ? 'Sorgulanıyor...' : 'Siparişi Sorgula'}
+              </button>
+            </form>
+
+            {trackResult && (
+              <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900">{trackResult.customer_name}</span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                    {trackResult.status}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  {new Date(trackResult.created_at).toLocaleString('tr-TR')}
+                </p>
+                <div className="pt-2 border-t border-slate-200 space-y-1">
+                  {trackResult.items.map((item, idx) => (
+                    <div key={idx} className="flex justify-between text-xs text-slate-700">
+                      <span>
+                        {item.brand} {item.name} ({item.color}/{item.size}) x{item.quantity}
+                      </span>
+                      <span className="font-semibold">
+                        {(Number(item.unit_price) * Number(item.quantity)).toLocaleString('tr-TR')} ₺
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-2 border-t border-slate-200 flex justify-between font-bold text-slate-900">
+                  <span>Toplam</span>
+                  <span>{Number(trackResult.total_amount).toLocaleString('tr-TR')} ₺</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-slate-50 mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-600">
@@ -2455,4 +2584,3 @@ export default function App() {
     </div>
   );
 }
-
