@@ -291,6 +291,8 @@ export default function App() {
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [ordersError, setOrdersError] = useState('');
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('Tümü');
 
   // Admin oturum (Supabase Auth) state'leri
   const [session, setSession] = useState(null);
@@ -430,6 +432,32 @@ export default function App() {
       fetchArchivedProducts();
     }
   }, [isArchiveOpen, session]);
+
+  const orderStatusCounts = useMemo(() => {
+    const counts = { Tümü: orders.length };
+    ORDER_STATUSES.forEach((st) => {
+      counts[st] = 0;
+    });
+    orders.forEach((o) => {
+      const st = o.status || 'Yeni';
+      counts[st] = (counts[st] || 0) + 1;
+    });
+    return counts;
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      const st = o.status || 'Yeni';
+      const matchesStatus = orderStatusFilter === 'Tümü' || st === orderStatusFilter;
+      const matchesQuery =
+        !q ||
+        String(o.customer_name || '').toLowerCase().includes(q) ||
+        String(o.customer_phone || '').toLowerCase().includes(q) ||
+        String(o.customer_address || '').toLowerCase().includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [orders, orderSearch, orderStatusFilter]);
 
   const handleUpdateOrderStatus = async (orderId, nextStatus) => {
     if (!session || !supabase) return;
@@ -698,7 +726,6 @@ export default function App() {
     }
   };
 
-  // Seçili kategori ve alt kategoriye göre markaları daralt
   const brandOptions = useMemo(() => {
     const categoryProducts = products.filter((product) => {
       const matchesCategory =
@@ -1858,7 +1885,9 @@ export default function App() {
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
                 <ClipboardList className="w-5 h-5 text-blue-700" />
-                <h3 className="text-lg font-bold text-slate-900">Gelen Siparişler</h3>
+                <h3 className="text-lg font-bold text-slate-900">
+                  Gelen Siparişler ({filteredOrders.length}/{orders.length})
+                </h3>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -1880,6 +1909,36 @@ export default function App() {
               </div>
             </div>
 
+            <div className="mt-4 space-y-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Müşteri adı, telefon veya adres ara..."
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-700"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {['Tümü', ...ORDER_STATUSES].map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setOrderStatusFilter(st)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                      orderStatusFilter === st
+                        ? 'bg-blue-700 text-white border-blue-700'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300'
+                    }`}
+                  >
+                    {st} ({orderStatusCounts[st] ?? 0})
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {ordersError && (
               <p className="mt-4 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
                 {ordersError}
@@ -1888,11 +1947,13 @@ export default function App() {
 
             {loadingOrders ? (
               <p className="text-sm text-slate-500 py-10 text-center">Siparişler yükleniyor...</p>
-            ) : orders.length === 0 ? (
-              <p className="text-sm text-slate-500 py-10 text-center">Henüz kayıtlı sipariş yok.</p>
+            ) : filteredOrders.length === 0 ? (
+              <p className="text-sm text-slate-500 py-10 text-center">
+                Filtreye uygun sipariş bulunamadı.
+              </p>
             ) : (
               <div className="mt-4 space-y-3">
-                {orders.map((order) => (
+                {filteredOrders.map((order) => (
                   <div
                     key={order.id}
                     className="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-2.5"
@@ -1901,7 +1962,12 @@ export default function App() {
                       <div>
                         <p className="font-bold text-slate-900 text-sm">
                           {order.customer_name} •{' '}
-                          <span className="font-medium text-slate-600">{order.customer_phone}</span>
+                          <a
+                            href={`tel:${order.customer_phone}`}
+                            className="font-medium text-blue-700 hover:underline"
+                          >
+                            {order.customer_phone}
+                          </a>
                         </p>
                         <p className="text-xs text-slate-500 mt-0.5">{order.customer_address}</p>
                         {order.created_at && (
