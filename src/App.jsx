@@ -24,6 +24,7 @@ import {
   ArchiveRestore,
   Upload,
   MessageCircle,
+  Download,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { uploadProductImage } from './uploadProductImage';
@@ -37,9 +38,9 @@ const INITIAL_PRODUCTS = [
     price: 1990,
     description: 'Su geçirmez membran, rüzgar kesici yapı ve eklem korumalarıyla kış sürüşleri için ideal.',
     variants: [
-      { id: 'v1', color: 'Siyah', size: 'M', stock: 4 },
-      { id: 'v2', color: 'Siyah', size: 'L', stock: 6 },
-      { id: 'v3', color: 'Kırmızı-Siyah', size: 'XL', stock: 2 },
+      { id: 'v1', color: 'Siyah', size: 'M', stock: 4, sku: 'LS2-TGR-BLK-M' },
+      { id: 'v2', color: 'Siyah', size: 'L', stock: 6, sku: 'LS2-TGR-BLK-L' },
+      { id: 'v3', color: 'Kırmızı-Siyah', size: 'XL', stock: 2, sku: 'LS2-TGR-RED-XL' },
     ],
   },
   {
@@ -50,8 +51,8 @@ const INITIAL_PRODUCTS = [
     price: 4500,
     description: 'Yüksek hava akışı sağlayan fileli kumaş, omuz ve dirsek korumalı yazlık motosiklet montu.',
     variants: [
-      { id: 'v4', color: 'Siyah', size: 'L', stock: 3 },
-      { id: 'v5', color: 'Gri-Siyah', size: 'XL', stock: 0 },
+      { id: 'v4', color: 'Siyah', size: 'L', stock: 3, sku: 'LS2-BRZ-BLK-L' },
+      { id: 'v5', color: 'Gri-Siyah', size: 'XL', stock: 0, sku: 'LS2-BRZ-GRY-XL' },
     ],
   },
   {
@@ -62,8 +63,8 @@ const INITIAL_PRODUCTS = [
     price: 22500,
     description: 'Kompakt aerodinamik tasarım, pinlock uyumlu vizör ve üst düzey güvenlik sertifikası.',
     variants: [
-      { id: 'v6', color: 'Mat Siyah', size: 'M', stock: 2 },
-      { id: 'v7', color: 'Parlak Beyaz', size: 'L', stock: 1 },
+      { id: 'v6', color: 'Mat Siyah', size: 'M', stock: 2, sku: 'SHOEI-NXR2-BLK-M' },
+      { id: 'v7', color: 'Parlak Beyaz', size: 'L', stock: 1, sku: 'SHOEI-NXR2-WHT-L' },
     ],
   },
 ];
@@ -183,6 +184,51 @@ async function parseImportRows(file) {
   });
 }
 
+function downloadImportTemplate() {
+  const rows = [
+    {
+      name: 'LS2 Rapid 2 Kask',
+      brand: 'LS2',
+      category: 'Kask',
+      price: 4200,
+      description: 'Şehir içi kapalı kask',
+      color: 'Mat Siyah',
+      size: 'M',
+      stock: 2,
+      sku: 'LS2-R2-BLK-M',
+      image_url: '',
+    },
+    {
+      name: 'LS2 Rapid 2 Kask',
+      brand: 'LS2',
+      category: 'Kask',
+      price: 4200,
+      description: 'Şehir içi kapalı kask',
+      color: 'Mat Siyah',
+      size: 'L',
+      stock: 5,
+      sku: 'LS2-R2-BLK-L',
+      image_url: '',
+    },
+    {
+      name: 'Knmaster TT-860 Telefon Tutucu',
+      brand: 'Knmaster',
+      category: 'Aksesuar',
+      price: 1250,
+      description: 'Gidon bağlantı telefon tutucu',
+      color: 'Siyah',
+      size: 'Standart',
+      stock: 7,
+      sku: 'KNM-TT860-STD',
+      image_url: '',
+    },
+  ];
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Urunler');
+  XLSX.writeFile(wb, 'zafer-motor-urunler.xlsx');
+}
+
 export default function App() {
   const [products, setProducts] = useState(INITIAL_PRODUCTS);
   const [dataSource, setDataSource] = useState('yerel');
@@ -226,9 +272,11 @@ export default function App() {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
 
-  // Excel / CSV Toplu Yükleme state'leri
+  // Excel / CSV Toplu Yükleme & Önizleme state'leri
   const [importingFile, setImportingFile] = useState(false);
   const [importReport, setImportReport] = useState('');
+  const [upsertBySku, setUpsertBySku] = useState(true);
+  const [importPreview, setImportPreview] = useState(null);
 
   // Arşivlenen Ürünler state'leri
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
@@ -437,6 +485,7 @@ export default function App() {
     setEditingProductId(null);
     setAdminMessage('');
     setImportReport('');
+    setImportPreview(null);
     setNewProduct({ name: '', brand: 'LS2', category: 'Kask', price: '', description: '' });
     setVariantRows([{ ...EMPTY_VARIANT }]);
     setRemovedVariantIds([]);
@@ -449,6 +498,7 @@ export default function App() {
     setEditingProductId(product.id);
     setAdminMessage('');
     setImportReport('');
+    setImportPreview(null);
     setNewProduct({
       name: product.name,
       brand: product.brand,
@@ -488,24 +538,30 @@ export default function App() {
     if (isArchiveOpen) await fetchArchivedProducts();
   };
 
-  const handleBulkImport = async (e) => {
+  const handlePrepareBulkImport = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
     setImportReport('');
-    if (!session || !isSupabaseConfigured || !supabase) {
-      setImportReport('Toplu yükleme için önce Admin girişi yap ve Supabase bağlantısını doğrula.');
-      return;
-    }
-
+    setImportPreview(null);
     setImportingFile(true);
     try {
       const rows = await parseImportRows(file);
       if (rows.length === 0) throw new Error('Dosyada işlenecek satır bulunamadı.');
 
+      const skuMap = new Map();
+      products.forEach((p) => {
+        (p.variants || []).forEach((v) => {
+          if (v.sku) skuMap.set(v.sku.trim().toLowerCase(), { product: p, variant: v });
+        });
+      });
+
       const grouped = new Map();
-      for (const r of rows) {
+      const skuUpdates = [];
+      let skippedRows = 0;
+
+      rows.forEach((r, idx) => {
         const name = String(r.name || '').trim();
         const brand = String(r.brand || 'Diğer').trim();
         const category = String(r.category || 'Aksesuar').trim();
@@ -517,7 +573,24 @@ export default function App() {
         const description = String(r.description || '').trim();
         const imageUrl = String(r.image_url || '').trim() || null;
 
-        if (!name || !Number.isFinite(price) || price <= 0) continue;
+        if (!name || !Number.isFinite(price) || price <= 0) {
+          skippedRows += 1;
+          return;
+        }
+
+        const matchedExisting = sku ? skuMap.get(sku.toLowerCase()) : null;
+        if (upsertBySku && matchedExisting) {
+          skuUpdates.push({
+            rowIndex: idx + 2,
+            productId: matchedExisting.product.id,
+            variantId: matchedExisting.variant.id,
+            name,
+            sku,
+            price,
+            stock,
+          });
+          return;
+        }
 
         const key = `${name.toLowerCase()}__${brand.toLowerCase()}`;
         if (!grouped.has(key)) {
@@ -532,14 +605,54 @@ export default function App() {
           });
         }
         grouped.get(key).variants.push({ color, size, stock, sku });
+      });
+
+      const newProducts = Array.from(grouped.values()).filter((p) => p.variants.length > 0);
+      const newVariantsCount = newProducts.reduce((sum, p) => sum + p.variants.length, 0);
+
+      setImportPreview({
+        fileName: file.name,
+        newProducts,
+        newVariantsCount,
+        skuUpdates,
+        skippedRows,
+      });
+    } catch (err) {
+      setImportReport(`Önizleme hatası: ${err.message}`);
+    } finally {
+      setImportingFile(false);
+    }
+  };
+
+  const handleConfirmBulkImport = async () => {
+    if (!importPreview) return;
+    if (!session || !isSupabaseConfigured || !supabase) {
+      setImportReport('Toplu yükleme için önce Admin girişi yap ve Supabase bağlantısını doğrula.');
+      return;
+    }
+
+    setImportingFile(true);
+    setImportReport('');
+    try {
+      let updatedCount = 0;
+      for (const upd of importPreview.skuUpdates) {
+        const { error: varErr } = await supabase
+          .from('product_variants')
+          .update({ stock: upd.stock })
+          .eq('id', upd.variantId);
+        if (varErr) throw varErr;
+
+        const { error: prodErr } = await supabase
+          .from('products')
+          .update({ price: upd.price })
+          .eq('id', upd.productId);
+        if (prodErr) throw prodErr;
+        updatedCount += 1;
       }
 
       let createdCount = 0;
       let variantCount = 0;
-
-      for (const prod of grouped.values()) {
-        if (prod.variants.length === 0) continue;
-
+      for (const prod of importPreview.newProducts) {
         const { data: created, error: prodErr } = await supabase
           .from('products')
           .insert({
@@ -574,7 +687,10 @@ export default function App() {
       }
 
       await fetchProducts();
-      setImportReport(`${createdCount} ürün ve ${variantCount} varyant Supabase'e aktarıldı.`);
+      setImportPreview(null);
+      setImportReport(
+        `${createdCount} yeni ürün (${variantCount} varyant) eklendi, ${updatedCount} SKU güncellendi.`
+      );
     } catch (err) {
       setImportReport(`Aktarım hatası: ${err.message}`);
     } finally {
@@ -1898,22 +2014,73 @@ export default function App() {
             </h3>
 
             {!editingProductId && (
-              <div className="mb-4 p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs text-slate-700">
-                  <p className="font-semibold text-blue-900">Excel / CSV Toplu Yükleme</p>
-                  <p className="text-slate-600">Kolonlar: name, brand, category, price, color, size, stock</p>
+              <div className="mb-4 p-3 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-slate-700">
+                    <p className="font-semibold text-blue-900">Excel / CSV Toplu Yükleme</p>
+                    <p className="text-slate-600">Kolonlar: name, brand, category, price, color, size, stock, sku</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={downloadImportTemplate}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-lg cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Şablon
+                    </button>
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      {importingFile ? 'Okunuyor...' : 'Excel / CSV Seç'}
+                      <input
+                        type="file"
+                        accept=".xlsx,.xls,.csv,text/csv"
+                        disabled={importingFile}
+                        onChange={handlePrepareBulkImport}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  {importingFile ? 'Aktarılıyor...' : 'Excel / CSV Seç'}
+
+                <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                   <input
-                    type="file"
-                    accept=".xlsx,.xls,.csv,text/csv"
-                    disabled={importingFile}
-                    onChange={handleBulkImport}
-                    className="hidden"
+                    type="checkbox"
+                    checked={upsertBySku}
+                    onChange={(e) => setUpsertBySku(e.target.checked)}
+                    className="rounded border-slate-300 text-blue-700"
                   />
+                  <span>SKU eşleşirse kopya açma, stok ve fiyatı güncelle</span>
                 </label>
+
+                {importPreview && (
+                  <div className="p-2.5 rounded-lg bg-white border border-blue-200 text-xs space-y-2">
+                    <p className="font-semibold text-slate-900">{importPreview.fileName} Önizleme</p>
+                    <div className="flex flex-wrap gap-3 text-slate-600">
+                      <span>Yeni ürün: <strong>{importPreview.newProducts.length}</strong></span>
+                      <span>Yeni varyant: <strong>{importPreview.newVariantsCount}</strong></span>
+                      <span>SKU güncelleme: <strong>{importPreview.skuUpdates.length}</strong></span>
+                      <span>Atlanan: <strong>{importPreview.skippedRows}</strong></span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={importingFile}
+                        onClick={handleConfirmBulkImport}
+                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg cursor-pointer"
+                      >
+                        İçe Aktarmayı Onayla
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setImportPreview(null)}
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg cursor-pointer"
+                      >
+                        İptal
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
