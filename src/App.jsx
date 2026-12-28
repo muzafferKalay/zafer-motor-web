@@ -63,6 +63,7 @@ const INITIAL_PRODUCTS = [
 ];
 
 const CATEGORIES = ['Tümü', 'Kask', 'Mont', 'Eldiven', 'Yağ & Bakım', 'Yedek Parça', 'Aksesuar'];
+const ACCESSORY_SUBCATEGORIES = ['Tümü', 'Telefon Tutucu', 'İnterkom'];
 const BRANDS = ['Tümü', 'LS2', 'Shoei', 'Revit', 'Motul', 'CFMOTO', 'Mondial', 'TVS', 'Knmaster'];
 
 const EMPTY_VARIANT = { color: 'Siyah', size: 'L', stock: '5', sku: '' };
@@ -92,6 +93,7 @@ export default function App() {
   const [loadingProducts, setLoadingProducts] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState('Tümü');
+  const [selectedSubCategory, setSelectedSubCategory] = useState('Tümü');
   const [selectedBrand, setSelectedBrand] = useState('Tümü');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -260,15 +262,39 @@ export default function App() {
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
       const matchesCategory = selectedCategory === 'Tümü' || product.category === selectedCategory;
+      const text = `${product.name} ${product.description || ''} ${product.category}`.toLowerCase();
+      const matchesSubCategory =
+        selectedCategory !== 'Aksesuar' ||
+        selectedSubCategory === 'Tümü' ||
+        (selectedSubCategory === 'Telefon Tutucu' &&
+          (text.includes('telefon') || text.includes('tutucu') || text.includes('tt-'))) ||
+        (selectedSubCategory === 'İnterkom' &&
+          (text.includes('interkom') ||
+            text.includes('kn6100') ||
+            text.includes('kn2300') ||
+            text.includes('kn1200')));
       const matchesBrand = selectedBrand === 'Tümü' || product.brand === selectedBrand;
       const q = searchQuery.toLowerCase();
       const matchesSearch =
         product.name.toLowerCase().includes(q) ||
         product.brand.toLowerCase().includes(q) ||
         product.category.toLowerCase().includes(q);
-      return matchesCategory && matchesBrand && matchesSearch;
+      return matchesCategory && matchesSubCategory && matchesBrand && matchesSearch;
     });
-  }, [products, selectedCategory, selectedBrand, searchQuery]);
+  }, [products, selectedCategory, selectedSubCategory, selectedBrand, searchQuery]);
+
+  const hasActiveFilters =
+    selectedCategory !== 'Tümü' ||
+    selectedSubCategory !== 'Tümü' ||
+    selectedBrand !== 'Tümü' ||
+    searchQuery.trim() !== '';
+
+  const resetFilters = () => {
+    setSelectedCategory('Tümü');
+    setSelectedSubCategory('Tümü');
+    setSelectedBrand('Tümü');
+    setSearchQuery('');
+  };
 
   const openProductModal = (product) => {
     setActiveProduct(product);
@@ -588,22 +614,20 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans">
-      {/* Header */}
+    <div className="min-h-screen bg-white text-slate-900 font-sans pb-24 md:pb-0">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           <a href="#" className="flex items-center gap-3 shrink-0">
-  <img
-    src="/zmalogo.png"
-    alt="Zafer Motorlu Araçlar ZMA"
-    className="h-10 sm:h-11 w-auto object-contain"
-  />
-  <span className="hidden xl:flex items-center gap-1.5 text-[11px] font-medium text-slate-500 border-l border-slate-200 pl-3">
-    <Database className="w-3.5 h-3.5 text-blue-700" />
-    {dataSource === 'supabase' ? 'Supabase Bağlı' : 'Yerel Liste'}
-  </span>
-</a>
-
+            <img
+              src="/zmalogo.png"
+              alt="Zafer Motorlu Araçlar ZMA"
+              className="h-14 sm:h-16 w-auto max-w-[230px] sm:max-w-[280px] object-contain"
+            />
+            <span className="hidden xl:flex items-center gap-1.5 text-[11px] font-medium text-slate-500 border-l border-slate-200 pl-3">
+              <Database className="w-3.5 h-3.5 text-blue-700" />
+              {dataSource === 'supabase' ? 'Supabase Bağlı' : 'Yerel Liste'}
+            </span>
+          </a>
 
           <div className="hidden md:flex flex-1 max-w-md relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -705,16 +729,32 @@ export default function App() {
         </div>
 
         <div className="flex flex-col gap-4 mb-8">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <SlidersHorizontal className="w-4 h-4 text-blue-700" />
-            <span className="font-semibold text-slate-900">Kategoriler</span>
-            {loadingProducts && <span className="text-xs text-slate-400 ml-2">Yükleniyor...</span>}
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 text-sm text-slate-600">
+              <SlidersHorizontal className="w-4 h-4 text-blue-700" />
+              <span className="font-semibold text-slate-900">Kategoriler</span>
+              {loadingProducts && <span className="text-xs text-slate-400 ml-2">Yükleniyor...</span>}
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+              >
+                Filtreleri Temizle
+              </button>
+            )}
           </div>
+
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((category) => (
               <button
                 key={category}
-                onClick={() => setSelectedCategory(category)}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(category);
+                  setSelectedSubCategory('Tümü');
+                }}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition cursor-pointer ${
                   selectedCategory === category
                     ? 'bg-blue-700 text-white shadow-sm'
@@ -726,11 +766,32 @@ export default function App() {
             ))}
           </div>
 
+          {selectedCategory === 'Aksesuar' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-500 font-medium mr-1">Aksesuar Türü:</span>
+              {ACCESSORY_SUBCATEGORIES.map((sub) => (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => setSelectedSubCategory(sub)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                    selectedSubCategory === sub
+                      ? 'bg-blue-700 text-white'
+                      : 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100'
+                  }`}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <span className="text-xs text-slate-500 font-medium mr-2">Marka:</span>
             {brandOptions.map((brand) => (
               <button
                 key={brand}
+                type="button"
                 onClick={() => setSelectedBrand(brand)}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
                   selectedBrand === brand
@@ -748,11 +809,8 @@ export default function App() {
           <div className="text-center py-20 border border-dashed border-slate-300 bg-slate-50 rounded-2xl">
             <p className="text-slate-600 text-lg">Aradığınız kriterlere uygun ürün bulunamadı.</p>
             <button
-              onClick={() => {
-                setSelectedCategory('Tümü');
-                setSelectedBrand('Tümü');
-                setSearchQuery('');
-              }}
+              type="button"
+              onClick={resetFilters}
               className="mt-4 px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-medium transition cursor-pointer"
             >
               Filtreleri Temizle
@@ -779,8 +837,20 @@ export default function App() {
                         <div className="w-16 h-16 mx-auto rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-blue-700 font-black text-xl group-hover:scale-105 transition">
                           {product.brand.slice(0, 2).toUpperCase()}
                         </div>
-                        <span className="mt-2.5 inline-block text-[11px] font-medium text-slate-500">
-                          {product.variants.length} varyant • Toplam stok: {totalStock}
+                        <span
+                          className={`mt-2.5 inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                            totalStock === 0
+                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              : totalStock <= 3
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : 'bg-white text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          {totalStock === 0
+                            ? 'Tükendi'
+                            : totalStock <= 3
+                              ? `Son ${totalStock} Adet`
+                              : `${product.variants.length} varyant • Stok: ${totalStock}`}
                         </span>
                       </div>
                     )}
@@ -793,7 +863,22 @@ export default function App() {
                   </div>
 
                   <div className="p-5 flex-1 flex flex-col">
-                    <h3 className="text-lg font-bold text-slate-900 leading-snug">{product.name}</h3>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-lg font-bold text-slate-900 leading-snug">{product.name}</h3>
+                      {product.image_url && (
+                        <span
+                          className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                            totalStock === 0
+                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              : totalStock <= 3
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : 'bg-slate-50 text-slate-600 border border-slate-200'
+                          }`}
+                        >
+                          {totalStock === 0 ? 'Tükendi' : totalStock <= 3 ? `Son ${totalStock}` : `Stok: ${totalStock}`}
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-2 text-sm text-slate-600 line-clamp-2 flex-1">
                       {product.description}
                     </p>
@@ -843,11 +928,31 @@ export default function App() {
         )}
       </main>
 
+      {/* Mobil Alt Sepet Çubuğu */}
+      {totalItems > 0 && !isCartOpen && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
+          <div>
+            <span className="text-xs text-slate-500 block">{totalItems} ürün sepette</span>
+            <span className="text-base font-extrabold text-slate-900">
+              {totalPrice.toLocaleString('tr-TR')} ₺
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsCartOpen(true)}
+            className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl cursor-pointer"
+          >
+            Sepeti Gör
+          </button>
+        </div>
+      )}
+
       {/* Varyant Seçim Modalı */}
       {activeProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 relative shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
             <button
+              type="button"
               onClick={() => setActiveProduct(null)}
               className="absolute top-4 right-4 z-10 bg-slate-100 hover:bg-slate-200 text-slate-600 p-1.5 rounded-full cursor-pointer"
             >
@@ -877,6 +982,7 @@ export default function App() {
                 {modalColors.map((color) => (
                   <button
                     key={color}
+                    type="button"
                     onClick={() => handleSelectColor(color)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
                       selectedColor === color
@@ -896,6 +1002,7 @@ export default function App() {
                 {modalSizesForColor.map((v) => (
                   <button
                     key={v.id || v.size}
+                    type="button"
                     onClick={() => setSelectedSize(v.size)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition cursor-pointer ${
                       selectedSize === v.size
@@ -910,10 +1017,15 @@ export default function App() {
             </div>
 
             <div className="mt-6 flex items-center justify-between text-sm">
-              <span className={selectedVariant?.stock > 0 ? 'text-emerald-700 font-medium' : 'text-red-600 font-medium'}>
+              <span
+                className={
+                  selectedVariant?.stock > 0 ? 'text-emerald-700 font-medium' : 'text-red-600 font-medium'
+                }
+              >
                 {selectedVariant?.stock > 0 ? `Stokta ${selectedVariant.stock} adet var` : 'Stokta yok'}
               </span>
               <button
+                type="button"
                 disabled={!selectedVariant || selectedVariant.stock <= 0}
                 onClick={() => addToCart(activeProduct, selectedVariant)}
                 className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white font-semibold rounded-xl transition cursor-pointer"
@@ -931,7 +1043,11 @@ export default function App() {
           <div className="bg-white border-l border-slate-200 w-full max-w-md h-full flex flex-col shadow-2xl">
             <div className="p-5 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900">Sepetim ({totalItems})</h3>
-              <button onClick={() => setIsCartOpen(false)} className="text-slate-500 hover:text-slate-900 cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setIsCartOpen(false)}
+                className="text-slate-500 hover:text-slate-900 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -948,7 +1064,10 @@ export default function App() {
               ) : (
                 <>
                   {cart.map((item) => (
-                    <div key={item.cartKey} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+                    <div
+                      key={item.cartKey}
+                      className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3"
+                    >
                       <div>
                         <p className="font-semibold text-slate-900 text-sm">{item.name}</p>
                         <p className="text-xs text-slate-500">
@@ -959,14 +1078,26 @@ export default function App() {
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <button onClick={() => updateQuantity(item.cartKey, -1)} className="p-1.5 bg-white border border-slate-200 rounded-lg cursor-pointer">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.cartKey, -1)}
+                          className="p-1.5 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                        >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
                         <span className="w-6 text-center text-sm font-semibold">{item.quantity}</span>
-                        <button onClick={() => updateQuantity(item.cartKey, 1)} className="p-1.5 bg-white border border-slate-200 rounded-lg cursor-pointer">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.cartKey, 1)}
+                          className="p-1.5 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                        >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
-                        <button onClick={() => removeFromCart(item.cartKey)} className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg ml-1 cursor-pointer">
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.cartKey)}
+                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg ml-1 cursor-pointer"
+                        >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -1021,7 +1152,11 @@ export default function App() {
       {isLoginOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
-            <button onClick={() => setIsLoginOpen(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setIsLoginOpen(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
               <X className="w-5 h-5" />
             </button>
             <h3 className="text-lg font-bold text-slate-900 mb-4">Admin Girişi</h3>
@@ -1057,7 +1192,11 @@ export default function App() {
       {isAdminOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto relative">
-            <button onClick={() => setIsAdminOpen(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setIsAdminOpen(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
               <X className="w-5 h-5" />
             </button>
             <h3 className="text-lg font-bold text-slate-900 mb-4">
@@ -1085,7 +1224,9 @@ export default function App() {
                   className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-700"
                 >
                   {CATEGORIES.filter((c) => c !== 'Tümü').map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -1117,14 +1258,22 @@ export default function App() {
                   className="text-xs text-slate-600"
                 />
                 {imagePreview && (
-                  <img src={imagePreview} alt="Önizleme" className="w-24 h-24 object-cover rounded-lg border border-slate-200" />
+                  <img
+                    src={imagePreview}
+                    alt="Önizleme"
+                    className="w-24 h-24 object-cover rounded-lg border border-slate-200"
+                  />
                 )}
               </div>
 
               <div className="pt-2 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-700">Varyantlar</span>
-                  <button type="button" onClick={addVariantRow} className="text-xs text-blue-700 font-semibold hover:underline cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={addVariantRow}
+                    className="text-xs text-blue-700 font-semibold hover:underline cursor-pointer"
+                  >
                     + Satır Ekle
                   </button>
                 </div>
@@ -1202,4 +1351,5 @@ export default function App() {
     </div>
   );
 }
+
 
